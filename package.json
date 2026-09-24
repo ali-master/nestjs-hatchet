@@ -1,0 +1,98 @@
+{
+  "name": "@usex/nestjs-hatchet",
+  "version": "0.1.0",
+  "description": "Hatchet tasks, workflows and managed workers for NestJS",
+  "keywords": [
+    "nestjs",
+    "hatchet",
+    "workflows",
+    "task-queue"
+  ],
+  "homepage": "https://nestjs-hatchet.usestrict.dev",
+  "bugs": {
+    "url": "https://github.com/ali-master/nestjs-hatchet/issues"
+  },
+  "author": {
+    "name": "Ali Torki",
+    "email": "ali_4286@live.com",
+    "url": "https://github.com/ali-master"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ali-master/nestjs-hatchet.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js",
+      "default": "./dist/testing/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "format": "prettier --write \"lib/**/*.ts\" \"sample/src/**/*.ts\" \"tests/**/*.ts\"",
+    "lint": "oxlint lib tests sample/src",
+    "publish:npm": "npm publish --access public",
+    "publish:next": "npm publish --access public --tag next",
+    "test:local": "HATCHET_LIVE_TEST=1 sh scripts/with-local-hatchet.sh npm run test:e2e",
+    "sample:local": "npm run build && sh scripts/with-local-hatchet.sh npm run start:sample --",
+    "test:e2e": "vitest run",
+    "test:e2e:dev": "vitest",
+    "prerelease": "npm run build",
+    "release": "release-it",
+    "prepare": "husky",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc -p sample/tsconfig.json --noEmit",
+    "prepack": "npm run build",
+    "start:sample": "tsc -p sample/tsconfig.json && node sample/dist/main.js"
+  },
+  "peerDependencies": {
+    "@hatchet-dev/typescript-sdk": "^1.52.0",
+    "@nestjs/common": "^11.0.0 || ^12.0.0",
+    "@nestjs/core": "^11.0.0 || ^12.0.0",
+    "reflect-metadata": "^0.2.0",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-angular": "21.3.0",
+    "@nestjs/common": "12.7.4",
+    "@nestjs/core": "12.7.4",
+    "@nestjs/testing": "12.7.4",
+    "@types/node": "26.6.12",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "oxlint": "1.98.0",
+    "prettier": "3.10.3",
+    "reflect-metadata": "0.2.2",
+    "release-it": "21.3.0",
+    "rxjs": "7.8.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "zod": "4.6.7",
+    "@hatchet-dev/typescript-sdk": "1.52.0"
+  },
+  "lint-staged": {
+    "**/*.ts": "prettier --write"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
