@@ -1,0 +1,143 @@
+import {
+  HatchetClient,
+  type BaseWorkflowDeclaration,
+} from '@hatchet-dev/typescript-sdk/v1';
+import { Injectable } from '@nestjs/common';
+import {
+  ContextIdFactory,
+  DiscoveryService,
+  ExternalContextCreator,
+  MetadataScanner,
+  ModuleRef,
+} from '@nestjs/core';
+import { HatchetFeature } from '../hatchet-feature.module.js';
+import { paramsFactory, recordParams } from '../context/hatchet-params.js';
+import type { TaskMetadata } from '../decorators/task.decorator.js';
+import type { WorkflowOptions } from '../decorators/workflow.decorator.js';
+import {
+  HATCHET_CONTEXT_TYPE,
+  HATCHET_PARAMS,
+  HATCHET_TASK,
+  HATCHET_WORKFLOW,
+} from '../hatchet.constants.js';
+import { buildWorkflow, type Handler } from '../utils/build-workflow.js';
+
+type Provider = ReturnType<DiscoveryService['getProviders']>[number];
+type Entry = { worker?: string; workflow: BaseWorkflowDeclaration<any, any> };
+
+/** Translate decorated Nest providers and feature registrations into SDK workflows. */
+@Injectable()
+export class HatchetExplorer {
+  constructor(
+    private readonly client: HatchetClient,
+    private readonly discovery: DiscoveryService,
+    private readonly scanner: MetadataScanner,
+    private readonly contexts: ExternalContextCreator,
+  ) {}
+
+  /** Collect each provider once, skipping duplicate aliases. */
+  discover(): Entry[] {
+    const entries: Entry[] = [];
+    const seen = new Set<object>();
+    for (const wrapper of this.discovery.getProviders()) {
+      const { instance } = wrapper;
+      if (
+        wrapper.isAlias ||
+        !instance ||
+        typeof instance !== 'object' ||
+        seen.has(instance)
+      )
+        continue;
+      seen.add(instance);
+      if (instance instanceof HatchetFeature) {
+        entries.push(instance);
+        continue;
+      }
+      const prototype = Object.getPrototypeOf(instance);
+      if (!prototype?.constructor) continue;
+      const workflow: WorkflowOptions | undefined = Reflect.getMetadata(
+        HATCHET_WORKFLOW,
+        prototype.constructor,
+      );
+      const handlers: Handler[] = [];
+      for (const method of this.scanner.getAllMethodNames(prototype)) {
+        const metadata: TaskMetadata | undefined = Reflect.getMetadata(
+          HATCHET_TASK,
+          prototype[method],
+        );
+        if (!metadata) continue;
+        const fn = this.wrap(wrapper, method);
+        switch (metadata.kind) {
+          case 'standalone': {
+            const { worker, ...options } = metadata.options;
+            entries.push({
+              worker,
+              workflow: this.client.task({ ...options, fn }),
+            });
+            break;
+          }
+          case 'standaloneDurable': {
+            const { worker, ...options } = metadata.options;
+            entries.push({
+              worker,
+              workflow: this.client.durableTask({ ...options, fn }),
+            });
+            break;
+          }
+          case 'standaloneBatch': {
+            const { worker, ...options } = metadata.options;
+            entries.push({
+              worker,
+              workflow: this.client.batchTask({ ...options, fn }),
+            });
+            break;
+          }
+          default:
+            if (!workflow)
+              throw new Error(
+                `${prototype.constructor.name}.${method} requires @Workflow()`,
+              );
+            handlers.push({ ...metadata, method, fn });
+        }
+      }
+      if (workflow) {
+        const { worker, ...options } = workflow;
+        entries.push({
+          worker,
+          workflow: buildWorkflow(this.client, options, handlers),
+        });
+      }
+    }
+    return entries;
+  }
+
+  /** Apply Nest enhancers and create a fresh DI context for scoped handlers. */
+  private wrap(wrapper: Provider, method: string): Handler['fn'] {
+    recordParams(wrapper.instance.constructor, method);
+    /** Bind a method to its provider instance and current Nest scope. */
+    const create = (
+      host: any,
+      id?: ReturnType<typeof ContextIdFactory.create>,
+    ) =>
+      this.contexts.create(
+        host,
+        host[method],
+        method,
+        HATCHET_PARAMS,
+        paramsFactory,
+        id,
+        wrapper.id,
+        undefined,
+        HATCHET_CONTEXT_TYPE,
+      );
+    if (wrapper.isDependencyTreeStatic() && !wrapper.isTransient)
+      return create(wrapper.instance);
+    const ref = wrapper.host!.getProviderByKey<ModuleRef>(ModuleRef).instance;
+    return async (input, context) => {
+      const id = ContextIdFactory.create();
+      ref.registerRequestByContextId({ input, context }, id);
+      const host = await ref.resolve(wrapper.token, id);
+      return create(host, id)(input, context);
+    };
+  }
+}
