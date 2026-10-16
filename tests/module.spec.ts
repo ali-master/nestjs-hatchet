@@ -46,3 +46,38 @@ it.each([
   expect(app.get(Producer).client).toBeInstanceOf(HatchetClient);
   await app.close();
 });
+
+it('registers a native SDK declaration from an async feature factory and exports it by name', async () => {
+  /** Consume the declaration exported by the feature module. */
+  @Injectable()
+  class Producer {
+    constructor(
+      @InjectWorkflow('ping') readonly ping: TaskWorkflowDeclaration,
+    ) {}
+  }
+  const app = await Test.createTestingModule({
+    imports: [
+      HatchetModule.forRoot({
+        isGlobal: true,
+        workers: [{ name: 'test' }],
+        autoStart: false,
+      }),
+      HatchetModule.forFeature({
+        name: 'ping',
+        worker: 'test',
+        inject: [HatchetClient],
+        useFactory: async (client: HatchetClient) =>
+          client.task({ name: 'ping', fn: () => ({ ok: true }) }),
+      }),
+    ],
+    providers: [Producer],
+  })
+    .overrideProvider(HatchetClient)
+    .useValue(createTestClient())
+    .compile();
+  await app.init();
+  expect(app.get(Producer).ping).toBe(
+    app.get(HatchetRegistry).getWorkflow('ping'),
+  );
+  await app.close();
+});
