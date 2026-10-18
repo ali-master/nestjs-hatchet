@@ -41,3 +41,24 @@ it('builds a DAG in dependency order and executes Nest handlers through real SDK
   );
   await app.close();
 });
+
+it('isolates scoped dependencies per invocation and supports standalone durable and batch tasks', async () => {
+  const { app, registry } = await setup(
+    [Notifications],
+    [{ name: 'secondary' }],
+  );
+  await app.init();
+  const results = await Promise.all(
+    [1, 2].map((n) => runTask(registry, 'send', 'send', { n }, { id: n })),
+  );
+  expect(results).toEqual(
+    [1, 2].map((n) => ({ input: { n }, context: { id: n }, calls: 1 })),
+  );
+  expect(await runTask(registry, 'retry-send', 'retry-send', {}, {})).toEqual({
+    ok: true,
+  });
+  expect(
+    await runTask(registry, 'multi-send', 'multi-send', { a: {} }, {}),
+  ).toEqual({ a: {} });
+  await app.close();
+});
