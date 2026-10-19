@@ -62,3 +62,20 @@ it('isolates scoped dependencies per invocation and supports standalone durable 
   ).toEqual({ a: {} });
   await app.close();
 });
+
+it.each([
+  ['missing', 'b', /unknown parent/],
+  ['b', 'b', /circular dependency/],
+  ['a', 'a', /duplicate task/],
+] as const)('rejects invalid graph %s %s', async (parent, name, reason) => {
+  /** Construct invalid dependency graphs from parameterized task names. */
+  @Workflow({ name: 'invalid' })
+  class Invalid {
+    /** Reference the parent supplied by the test case. */
+    @Task({ parents: [parent] }) a() {}
+    /** Point the second step back to the first. */
+    @Task({ name, parents: ['a'] }) other() {}
+  }
+  const { app } = await setup([Invalid]);
+  await expect(app.init()).rejects.toThrow(reason);
+});
