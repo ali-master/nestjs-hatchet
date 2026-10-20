@@ -79,3 +79,13 @@ it.each([
   const { app } = await setup([Invalid]);
   await expect(app.init()).rejects.toThrow(reason);
 });
+
+it('errors when a step lacks a workflow', async () => {
+  /** Exercise discovery of a step outside a workflow. */
+  class Missing {
+    /** Declare a DAG step on an undecorated provider. */
+    @Task() task() {}
+  }
+  const { app } = await setup([Missing]);
+  await expect(app.init()).rejects.toThrow(/requires @Workflow/);
+});
