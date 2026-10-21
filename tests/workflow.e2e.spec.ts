@@ -89,3 +89,13 @@ it('errors when a step lacks a workflow', async () => {
   const { app } = await setup([Missing]);
   await expect(app.init()).rejects.toThrow(/requires @Workflow/);
 });
+
+it('uses a supplied client without reading environment credentials', async () => {
+  const client = Object.create(HatchetClient.prototype) as HatchetClient;
+  const app = await Test.createTestingModule({
+    imports: [HatchetModule.forRoot({ client })],
+  }).compile();
+  await app.init();
+  expect(app.get(HatchetClient)).toBe(client);
+  await app.close();
+});
