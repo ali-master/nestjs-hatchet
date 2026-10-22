@@ -99,3 +99,15 @@ it('uses a supplied client without reading environment credentials', async () =>
   expect(app.get(HatchetClient)).toBe(client);
   await app.close();
 });
+
+it('rejects conflicting decorators on a single method', () => {
+  expect(() => {
+    /** Exercise conflicting handler metadata. */
+    @Workflow({ name: 'duplicate' })
+    class Duplicate {
+      /** Assign the same role twice to trigger decorator validation. */
+      @Task() @Task() step() {}
+    }
+    return Duplicate;
+  }).toThrow(/Multiple Hatchet decorators/);
+});
