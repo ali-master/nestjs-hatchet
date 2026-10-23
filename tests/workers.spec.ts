@@ -1,0 +1,40 @@
+import { Formatter, Orders, Notifications } from './fixtures/tasks.js';
+import { fakeWorker, setup } from './support/module.js';
+import { createTestClient } from '../lib/testing/index.js';
+import { StandaloneTask } from '../lib/index.js';
+
+const providers = [Formatter, Orders, Notifications];
+const workers = [
+  { name: 'primary', slots: 3, readyTimeoutMs: 100 },
+  { name: 'secondary', durableSlots: 2 },
+];
+
+it('routes declarations, waits for readiness, and starts and closes each worker once', async () => {
+  const { app, registry, client } = await setup(providers, workers);
+  const a = fakeWorker();
+  const b = fakeWorker();
+  client.worker.mockResolvedValueOnce(a).mockResolvedValueOnce(b);
+  await app.init();
+  expect(client.worker).not.toHaveBeenCalled();
+  await Promise.all([registry.start(), registry.start()]);
+  expect(client.worker).toHaveBeenCalledTimes(2);
+  expect(client.worker).toHaveBeenCalledWith('primary', {
+    slots: 3,
+    workflows: [registry.getWorkflow('orders')],
+    handleKill: false,
+  });
+  expect(client.worker).toHaveBeenCalledWith('secondary', {
+    durableSlots: 2,
+    workflows: ['send', 'retry-send', 'multi-send'].map((name) =>
+      registry.getWorkflow(name),
+    ),
+    handleKill: false,
+  });
+  expect(a.waitUntilReady).toHaveBeenCalledWith(100);
+  expect(registry.getWorker('secondary')).toBe(b);
+  await registry.stop();
+  await app.close();
+  expect(a.stop).toHaveBeenCalledTimes(1);
+  expect(b.stop).toHaveBeenCalledTimes(1);
+  expect(() => registry.getWorker('primary')).toThrow(/not running/);
+});
