@@ -38,3 +38,17 @@ it('routes declarations, waits for readiness, and starts and closes each worker 
   expect(b.stop).toHaveBeenCalledTimes(1);
   expect(() => registry.getWorker('primary')).toThrow(/not running/);
 });
+
+it.each(['start', 'waitUntilReady'] as const)(
+  'rolls back both workers when the second fails at %s',
+  async (method) => {
+    const { app, client } = await setup(providers, workers, true);
+    const a = fakeWorker();
+    const b = fakeWorker();
+    b[method].mockRejectedValueOnce(new Error('offline'));
+    client.worker.mockResolvedValueOnce(a).mockResolvedValueOnce(b);
+    await expect(app.init()).rejects.toThrow('offline');
+    expect(a.stop).toHaveBeenCalledTimes(1);
+    expect(b.stop).toHaveBeenCalledTimes(1);
+  },
+);
