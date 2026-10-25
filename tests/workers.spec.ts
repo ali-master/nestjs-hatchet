@@ -52,3 +52,14 @@ it.each(['start', 'waitUntilReady'] as const)(
     expect(b.stop).toHaveBeenCalledTimes(1);
   },
 );
+
+it('stops remaining workers when a shutdown fails', async () => {
+  const { app, client, registry } = await setup(providers, workers, true);
+  const a = fakeWorker();
+  const b = fakeWorker();
+  a.stop.mockRejectedValueOnce(new Error('failed'));
+  client.worker.mockResolvedValueOnce(a).mockResolvedValueOnce(b);
+  await app.init();
+  await expect(registry.stop()).rejects.toThrow(AggregateError);
+  expect(b.stop).toHaveBeenCalledOnce();
+});
