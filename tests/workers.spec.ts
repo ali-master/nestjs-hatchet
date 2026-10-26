@@ -63,3 +63,16 @@ it('stops remaining workers when a shutdown fails', async () => {
   await expect(registry.stop()).rejects.toThrow(AggregateError);
   expect(b.stop).toHaveBeenCalledOnce();
 });
+
+it('accepts native workflows and rejects duplicate workflow names', async () => {
+  const task = createTestClient().task({ name: 'native', fn: () => ({}) });
+  const { app, registry } = await setup(
+    [],
+    [{ name: 'native', workflows: [task] }],
+  );
+  await app.init();
+  expect(registry.getWorkflow('native')).toBe(task);
+  await app.close();
+  const duplicate = await setup([], [{ name: 'dup', workflows: [task, task] }]);
+  await expect(duplicate.app.init()).rejects.toThrow(/duplicate workflow/);
+});
