@@ -76,3 +76,16 @@ it('accepts native workflows and rejects duplicate workflow names', async () => 
   const duplicate = await setup([], [{ name: 'dup', workflows: [task, task] }]);
   await expect(duplicate.app.init()).rejects.toThrow(/duplicate workflow/);
 });
+
+it('validates assignments before creating a worker', async () => {
+  /** Exercise worker selection when several workers are available. */
+  class Ambiguous {
+    /** Leave the worker unspecified to trigger assignment validation. */
+    @StandaloneTask({ name: 'unassigned' }) task() {}
+  }
+  const { app, client } = await setup([Ambiguous], workers, true);
+  await expect(app.init()).rejects.toThrow(/Specify a worker/);
+  expect(client.worker).not.toHaveBeenCalled();
+  const unknown = await setup([Notifications], [{ name: 'primary' }]);
+  await expect(unknown.app.init()).rejects.toThrow(/Unknown worker/);
+});
