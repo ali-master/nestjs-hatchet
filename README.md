@@ -48,3 +48,58 @@ To install the local build in an existing Nest application, run `npm pack` here 
 ```sh
 npm install /path/to/usex-nestjs-hatchet-0.1.0.tgz @hatchet-dev/typescript-sdk@^1.52.0 zod
 ```
+
+## Declare a worker
+
+```ts
+import { Injectable, Module } from '@nestjs/common';
+import {
+  HatchetModule, StandaloneTask, Task, Workflow, type Context,
+} from '@usex/nestjs-hatchet';
+
+type Input = { name: string };
+
+@Injectable()
+class Greetings {
+  @StandaloneTask({ name: 'say-hello', on: { event: 'user:created' }, retries: 2 })
+  hello({ name }: Input) {
+    return { message: `Hello, ${name}!` };
+  }
+}
+
+@Workflow({ name: 'greeting', taskDefaults: { retries: 2 } })
+class GreetingWorkflow {
+  constructor(private readonly greetings: Greetings) {}
+
+  @Task()
+  normalize({ name }: Input) {
+    return { name: name.trim() };
+  }
+
+  @Task({ parents: ['normalize'] })
+  async greet(_input: Input, ctx: Context<Input>) {
+    return this.greetings.hello(await ctx.parentOutput<Input>('normalize'));
+  }
+}
+
+@Module({
+  imports: [HatchetModule.forRoot({ workers: [{ name: 'greetings', slots: 5 }] })],
+  providers: [Greetings, GreetingWorkflow],
+})
+export class AppModule {}
+```
+
+Register classes in `providers`. Use instance methods with the signature `(input, context)`. Names default to method names for DAG steps. Use explicit stable names when other tasks depend on them. Parent references use the registered task names and can point to methods declared later.
+
+| Decorator | Purpose |
+| --- | --- |
+| `@Workflow` | Define a DAG with the SDK's `CreateWorkflowOpts` and an optional worker name |
+| `@Task` | Run a step with optional parents, conditions, retries and scheduling constraints |
+| `@DurableTask` | Receive `DurableContext<Input>` for durable sleeps, event waits, child workflows and eviction |
+| `@BatchTask` | Process inputs keyed by task run ID, with a matching output map or `broadcastOutput` |
+| `@OnFailure` and `@OnSuccess` | Register one handler of each kind per workflow |
+| `@StandaloneTask`, `@StandaloneDurableTask` and `@StandaloneBatchTask` | Declare named workflows directly on provider methods |
+| `@InjectHatchet()` | Inject the same SDK instance as the `HatchetClient` class token |
+| `@InjectWorkflow(name)` | Inject a native declaration exported by `forFeature` |
+
+The SDK handles [batch output validation](https://docs.hatchet.run/v1/batch-tasks) and [durable replay](https://docs.hatchet.run/v1/durable-tasks). Design external side effects to tolerate retries. Nest guards, pipes, interceptors and exception filters run with context type `hatchet`. A filter that returns a value can turn a failure into a successful task result. Request-scoped dependencies receive `{ input, context }` through the Nest `REQUEST` token for each invocation.
