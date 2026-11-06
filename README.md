@@ -103,3 +103,24 @@ Register classes in `providers`. Use instance methods with the signature `(input
 | `@InjectWorkflow(name)` | Inject a native declaration exported by `forFeature` |
 
 The SDK handles [batch output validation](https://docs.hatchet.run/v1/batch-tasks) and [durable replay](https://docs.hatchet.run/v1/durable-tasks). Design external side effects to tolerate retries. Nest guards, pipes, interceptors and exception filters run with context type `hatchet`. A filter that returns a value can turn a failure into a successful task result. Request-scoped dependencies receive `{ input, context }` through the Nest `REQUEST` token for each invocation.
+
+## Configuration
+
+Configure one root per application. `forRoot()` creates a producer using the SDK's environment configuration. A worker is created only when listed in `workers`. A decorated workflow without an explicit assignment uses the single configured worker. With several workers, set `worker` on each workflow or standalone task. All workflow names must be unique within the root.
+
+```ts
+HatchetModule.forRootAsync({
+  isGlobal: true,
+  imports: [ConfigModule],
+  inject: [ConfigService],
+  useFactory: (config: ConfigService) => ({
+    config: { token: config.getOrThrow<string>('HATCHET_CLIENT_TOKEN') },
+    workers: [
+      { name: 'orders', slots: 10, durableSlots: 5, readyTimeoutMs: 15_000 },
+      { name: 'emails', slots: 3, labels: { region: 'us' } },
+    ],
+  }),
+});
+```
+
+This example uses `@nestjs/config`. `useClass` and `useExisting` accept a `HatchetOptionsFactory` with `createHatchetOptions()`. Pass `config`, `options` and `axiosConfig` to forward the arguments of `HatchetClient.init`, or supply a configured `client` for [middleware and authentication](https://docs.hatchet.run/v1/middleware), custom transports or an [embedded engine](https://docs.hatchet.run/v1/embedded). The caller owns an externally supplied client and any sidecar it started.
