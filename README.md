@@ -124,3 +124,36 @@ HatchetModule.forRootAsync({
 ```
 
 This example uses `@nestjs/config`. `useClass` and `useExisting` accept a `HatchetOptionsFactory` with `createHatchetOptions()`. Pass `config`, `options` and `axiosConfig` to forward the arguments of `HatchetClient.init`, or supply a configured `client` for [middleware and authentication](https://docs.hatchet.run/v1/middleware), custom transports or an [embedded engine](https://docs.hatchet.run/v1/embedded). The caller owns an externally supplied client and any sidecar it started.
+
+## Produce and manage work
+
+Inject `HatchetClient` to call the SDK from any provider. A producer in a separate process can trigger named workflows without importing worker classes.
+
+```ts
+import { Injectable } from '@nestjs/common';
+import { HatchetClient, HatchetRegistry } from '@usex/nestjs-hatchet';
+
+@Injectable()
+export class Producer {
+  constructor(
+    private readonly client: HatchetClient,
+    private readonly registry: HatchetRegistry,
+  ) {}
+
+  async enqueue(name: string) {
+    const run = await this.client.runNoWait('greeting', { name });
+    return run.getWorkflowRunId();
+  }
+
+  publish(name: string): ReturnType<HatchetClient['events']['push']> {
+    return this.client.events.push('user:created', { name });
+  }
+
+  // This method needs the local greeting declaration after app.init().
+  schedule(name: string, at: Date): ReturnType<HatchetClient['schedules']['create']> {
+    return this.registry.getWorkflow('greeting').schedule(at, { name });
+  }
+}
+```
+
+`getWorkflow<Input, Output>(name)` returns the original declaration, including `run`, `runNoWait`, `runMany`, `schedule` and `cron`. Supply the actual input and output types of that declaration. `getWorker(name)` returns the SDK worker with pause, resume via `unpause` and label management.
