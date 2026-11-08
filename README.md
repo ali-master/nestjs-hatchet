@@ -157,3 +157,36 @@ export class Producer {
 ```
 
 `getWorkflow<Input, Output>(name)` returns the original declaration, including `run`, `runNoWait`, `runMany`, `schedule` and `cron`. Supply the actual input and output types of that declaration. `getWorker(name)` returns the SDK worker with pause, resume via `unpause` and label management.
+
+## Feature modules and native definitions
+
+Use `forFeature` to create an SDK declaration with Nest dependencies and export its injection token. This example assumes a global root with one worker. For a non-global root, import a module that re-exports `HatchetModule` via the feature's `imports`.
+
+```ts
+import { Injectable, Module } from '@nestjs/common';
+import { HatchetClient, HatchetModule, InjectWorkflow } from '@usex/nestjs-hatchet';
+
+function createDouble(client: HatchetClient) {
+  return client.task({
+    name: 'double',
+    fn: ({ n }: { n: number }) => ({ value: n * 2 }),
+  });
+}
+
+@Injectable()
+class Calculator {
+  constructor(@InjectWorkflow('double') readonly double: ReturnType<typeof createDouble>) {}
+}
+
+@Module({
+  imports: [HatchetModule.forFeature({
+    name: 'double',
+    inject: [HatchetClient],
+    useFactory: createDouble,
+  })],
+  providers: [Calculator],
+})
+export class CalculatorModule {}
+```
+
+Factories can be asynchronous. If definitions already exist, pass them directly in `workers: [{ name, workflows: [...] }]`. Register each declaration once.
