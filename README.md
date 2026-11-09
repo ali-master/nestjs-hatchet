@@ -190,3 +190,18 @@ export class CalculatorModule {}
 ```
 
 Factories can be asynchronous. If definitions already exist, pass them directly in `workers: [{ name, workflows: [...] }]`. Register each declaration once.
+
+## SDK coverage
+
+| Area | Entry point |
+| --- | --- |
+| Events, cron, retries, backoff, timeouts, priority, idempotency, rate limits, concurrency, sticky assignment, worker labels, slots, validation | Workflow, task and worker options derived from the SDK |
+| [DAGs](https://docs.hatchet.run/v1/directed-acyclic-graphs), conditional steps and hooks | Decorators or a native declaration in `forFeature` |
+| [Dynamic DAGs](https://docs.hatchet.run/v1/dynamic-dags), CEL expressions and filters | `client.dynamicDag`, `client.dynamicDags`, `client.cel`, `client.filters` |
+| Child runs, cancellation signals, retries, logs, streaming and manual slot release | Native `Context` and `DurableContext` arguments |
+| Run control, replay, bulk operations, schedules, cron and events | `client.runs`, `client.runRef`, `client.workflows`, `client.schedules`, `client.crons`, `client.events` |
+| Worker administration, tenants, rate limits, webhooks and streams | `client.workers`, `client.tenant`, `client.ratelimits`, `client.webhooks`, `client.streams` |
+| Logs, metrics and tracing | `client.logs`, `client.metrics`, SDK OpenTelemetry entry point |
+| Other endpoints supported by the installed SDK | `client.api` and `client.admin` |
+
+Use the official SDK imports for condition builders, error classes, enums and optional integrations. Engine version, tenant permissions, optional peers and enabled features determine availability. The package targets Node.js workers. Provisioning Hatchet, serverless HTTP endpoints, sandbox infrastructure and cloud administration remain separate deployment concerns.
