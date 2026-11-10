@@ -205,3 +205,9 @@ Factories can be asynchronous. If definitions already exist, pass them directly 
 | Other endpoints supported by the installed SDK | `client.api` and `client.admin` |
 
 Use the official SDK imports for condition builders, error classes, enums and optional integrations. Engine version, tenant permissions, optional peers and enabled features determine availability. The package targets Node.js workers. Provisioning Hatchet, serverless HTTP endpoints, sandbox infrastructure and cloud administration remain separate deployment concerns.
+
+## Worker lifecycle
+
+The registry discovers providers on module initialization. Nest bootstrap waits for [worker readiness](https://docs.hatchet.run/v1/workers). A startup failure stops already-created workers. Enable `app.enableShutdownHooks()` for signal-driven shutdown or await `app.close()`. Nest manages process shutdown with SDK `handleKill: false`. The module does not restart crashed workers.
+
+Set `autoStart: false` to delay startup until `await registry.start()` after module initialization. `await registry.stop()` drains all workers and reports shutdown failures together. Stop is terminal. SDK 1.52 can keep a result listener alive after `run()` completes. The one-shot sample exits explicitly after closing Nest. For a short-lived producer that only queues work, prefer `runNoWait()`.
