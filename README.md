@@ -211,3 +211,19 @@ Use the official SDK imports for condition builders, error classes, enums and op
 The registry discovers providers on module initialization. Nest bootstrap waits for [worker readiness](https://docs.hatchet.run/v1/workers). A startup failure stops already-created workers. Enable `app.enableShutdownHooks()` for signal-driven shutdown or await `app.close()`. Nest manages process shutdown with SDK `handleKill: false`. The module does not restart crashed workers.
 
 Set `autoStart: false` to delay startup until `await registry.start()` after module initialization. `await registry.stop()` drains all workers and reports shutdown failures together. Stop is terminal. SDK 1.52 can keep a result listener alive after `run()` completes. The one-shot sample exits explicitly after closing Nest. For a short-lived producer that only queues work, prefer `runNoWait()`.
+
+## Testing
+
+The offline suite uses SDK declarations without a token. In a Nest testing module, configure `autoStart: false` and override `HatchetClient` with `createTestClient()` from `@usex/nestjs-hatchet/testing`. After `app.init()`, call `runTask(registry, workflowName, taskName, input, fakeContext)` to exercise a single handler and its Nest dependencies. This helper does not simulate engine scheduling, retries or replay.
+
+```sh
+npm test
+# Start the local Compose stack and run all tests.
+npm run test:local
+# Use a disposable test tenant with HATCHET_CLIENT_TOKEN already set.
+HATCHET_LIVE_TEST=1 npm run test:e2e
+```
+
+The opt-in test registers uniquely named workflows, starts a worker, runs a DAG with a durable sleep, sends an event, executes a batch and creates and deletes a schedule and a cron trigger. Workflow definitions and run history remain in the test tenant.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development and packaging commands.
