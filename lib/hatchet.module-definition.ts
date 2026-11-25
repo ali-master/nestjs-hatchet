@@ -1,6 +1,6 @@
 import {
-  ConfigurableModuleBuilder,
   type ConfigurableModuleAsyncOptions,
+  ConfigurableModuleBuilder,
 } from '@nestjs/common';
 import type { HatchetModuleOptions } from './interfaces/hatchet-module-options.interface.js';
 import { HATCHET_MODULE_OPTIONS } from './hatchet.constants.js';

@@ -1,11 +1,18 @@
-import type {BaseWorkflowDeclaration} from '@hatchet-dev/typescript-sdk/v1';
-import {type DynamicModule, type FactoryProvider, Inject, Module, type ModuleMetadata,} from '@nestjs/common';
+import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
+import {
+  type DynamicModule,
+  type FactoryProvider,
+  Inject,
+  Module,
+  type ModuleMetadata,
+} from '@nestjs/common';
 
 type Declaration = BaseWorkflowDeclaration<any, any>;
 
 /** Build a native SDK declaration from dependencies available to the feature module. */
 export interface HatchetFeatureOptions
-  extends Pick<ModuleMetadata, 'imports'>,
+  extends
+    Pick<ModuleMetadata, 'imports'>,
     Pick<FactoryProvider<Declaration>, 'inject' | 'useFactory'> {
   name: string;
   worker?: string;
@@ -22,8 +29,7 @@ export class HatchetFeature {
   constructor(
     readonly workflow: Declaration,
     readonly worker?: string,
-  ) {
-  }
+  ) {}
 }
 
 /** Expose native workflows to consumers without creating another root client. */
@@ -31,18 +37,18 @@ export class HatchetFeature {
 export class HatchetFeatureModule {
   /** Register the factory and verify that the declaration matches its injection name. */
   static register({
-                    name,
-                    worker,
-                    imports,
-                    inject,
-                    useFactory,
-                  }: HatchetFeatureOptions): DynamicModule {
+    name,
+    worker,
+    imports,
+    inject,
+    useFactory,
+  }: HatchetFeatureOptions): DynamicModule {
     const token = getWorkflowToken(name);
     return {
       module: HatchetFeatureModule,
       imports,
       providers: [
-        {provide: token, inject, useFactory},
+        { provide: token, inject, useFactory },
         {
           provide: HatchetFeature,
           inject: [token],
