@@ -36,7 +36,21 @@
       "import": "./dist/testing/index.js",
       "default": "./dist/testing/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./serverless": {
+      "types": "./dist/serverless/index.d.ts",
+      "import": "./dist/serverless/index.js",
+      "default": "./dist/serverless/index.js"
+    },
+    "./sandbox": {
+      "types": "./dist/sandbox/index.d.ts",
+      "import": "./dist/sandbox/index.js",
+      "default": "./dist/sandbox/index.js"
+    },
+    "./serverless/node": {
+      "types": "./dist/serverless/node.d.ts",
+      "default": "./dist/serverless/node.js"
+    }
   },
   "files": [
     "dist"
@@ -50,6 +64,9 @@
     "lint": "oxlint lib tests sample/src",
     "publish:npm": "npm publish --access public",
     "publish:next": "npm publish --access public --tag next",
+    "sample:serverless": "npm run build && tsc -p sample/tsconfig.json && node sample/dist/serverless.js",
+    "test:labs": "node scripts/test-labs.mjs",
+    "test:cloud": "HATCHET_TEST_CLOUD=1 HATCHET_LIVE_TEST=1 vitest run tests/*.live.spec.ts",
     "test:local": "HATCHET_LIVE_TEST=1 sh scripts/with-local-hatchet.sh npm run test:e2e",
     "sample:local": "npm run build && sh scripts/with-local-hatchet.sh npm run start:sample --",
     "test:e2e": "vitest run",
@@ -67,7 +84,9 @@
     "@nestjs/common": "^11.0.0 || ^12.0.0",
     "@nestjs/core": "^11.0.0 || ^12.0.0",
     "reflect-metadata": "^0.2.0",
-    "rxjs": "^7.8.0"
+    "rxjs": "^7.8.0",
+    "@hatchet-dev/serverless": "^0.2.1",
+    "@hatchet-dev/sandbox": "^0.1.8"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
@@ -87,12 +106,25 @@
     "vite": "8.4.4",
     "vitest": "5.1.2",
     "zod": "4.6.7",
-    "@hatchet-dev/typescript-sdk": "1.52.0"
+    "@hatchet-dev/typescript-sdk": "1.52.0",
+    "@hatchet-dev/serverless": "0.2.1",
+    "@hatchet-dev/sandbox": "0.1.8",
+    "@nestjs/platform-express": "12.7.4",
+    "@vercel/functions": "4.0.6",
+    "ws": "8.23.4"
   },
   "lint-staged": {
     "**/*.ts": "prettier --write"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "peerDependenciesMeta": {
+    "@hatchet-dev/serverless": {
+      "optional": true
+    },
+    "@hatchet-dev/sandbox": {
+      "optional": true
+    }
   }
 }
