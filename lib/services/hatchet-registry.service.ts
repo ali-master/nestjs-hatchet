@@ -1,6 +1,7 @@
 import {
   HatchetClient,
   normalizeWorkflow,
+  TaskWorkflowDeclaration,
   type Worker,
   type BaseWorkflowDeclaration,
   type InputType,
@@ -55,7 +56,7 @@ export class HatchetRegistry
       for (const workflow of workflows ?? [])
         this.add(normalizeWorkflow(workflow), name);
     }
-    for (const { workflow, worker } of this.explorer.discover()) {
+    for (const { workflow, worker } of this.explorer.discover(this.client)) {
       if (worker === undefined && workers.length > 1)
         throw new Error(`Specify a worker for "${workflow.name}"`);
       this.add(workflow, worker ?? workers[0]?.name);
@@ -87,6 +88,16 @@ export class HatchetRegistry
     const workflow = this.workflows.get(name);
     if (!workflow) throw new Error(`Unknown workflow "${name}"`);
     return workflow;
+  }
+
+  /** Resolve a standalone task for composition into a dynamic DAG. */
+  getTask<I extends InputType = InputType, O extends OutputType = OutputType>(
+    name: string,
+  ): TaskWorkflowDeclaration<I, O> {
+    const declaration = this.getWorkflow<I, O>(name);
+    if (!(declaration instanceof TaskWorkflowDeclaration))
+      throw new Error(`Workflow "${name}" is not a standalone task`);
+    return declaration;
   }
 
   /** Return a managed SDK worker or throw if it is missing or stopped. */

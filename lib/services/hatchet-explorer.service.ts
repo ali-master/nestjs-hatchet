@@ -1,7 +1,5 @@
-import {
-  HatchetClient,
-  type BaseWorkflowDeclaration,
-} from '@hatchet-dev/typescript-sdk/v1';
+import type { Declarations } from '@hatchet-dev/typescript-sdk/edge';
+import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
 import { Injectable } from '@nestjs/common';
 import {
   ContextIdFactory,
@@ -29,14 +27,13 @@ type Entry = { worker?: string; workflow: BaseWorkflowDeclaration<any, any> };
 @Injectable()
 export class HatchetExplorer {
   constructor(
-    private readonly client: HatchetClient,
     private readonly discovery: DiscoveryService,
     private readonly scanner: MetadataScanner,
     private readonly contexts: ExternalContextCreator,
   ) {}
 
   /** Collect each provider once, skipping duplicate aliases. */
-  discover(): Entry[] {
+  discover(client: Declarations): Entry[] {
     const entries: Entry[] = [];
     const seen = new Set<object>();
     for (const wrapper of this.discovery.getProviders()) {
@@ -72,7 +69,7 @@ export class HatchetExplorer {
             const { worker, ...options } = metadata.options;
             entries.push({
               worker,
-              workflow: this.client.task({ ...options, fn }),
+              workflow: client.task({ ...options, fn }),
             });
             break;
           }
@@ -80,7 +77,7 @@ export class HatchetExplorer {
             const { worker, ...options } = metadata.options;
             entries.push({
               worker,
-              workflow: this.client.durableTask({ ...options, fn }),
+              workflow: client.durableTask({ ...options, fn }),
             });
             break;
           }
@@ -88,7 +85,7 @@ export class HatchetExplorer {
             const { worker, ...options } = metadata.options;
             entries.push({
               worker,
-              workflow: this.client.batchTask({ ...options, fn }),
+              workflow: client.batchTask({ ...options, fn }),
             });
             break;
           }
@@ -104,7 +101,7 @@ export class HatchetExplorer {
         const { worker, ...options } = workflow;
         entries.push({
           worker,
-          workflow: buildWorkflow(this.client, options, handlers),
+          workflow: buildWorkflow(client, options, handlers),
         });
       }
     }

@@ -1,8 +1,8 @@
+import type { Declarations } from '@hatchet-dev/typescript-sdk/edge';
 import type {
-  HatchetClient,
+  CreateWorkflowDurableTaskOpts,
   CreateWorkflowOpts,
   CreateWorkflowTaskOpts,
-  CreateWorkflowDurableTaskOpts,
 } from '@hatchet-dev/typescript-sdk/v1';
 import type { TaskMetadata } from '../decorators/task.decorator.js';
 
@@ -15,7 +15,7 @@ type Declaration = CreateWorkflowTaskOpts | CreateWorkflowDurableTaskOpts;
 
 /** Build an SDK workflow from named steps and optional completion hooks. */
 export function buildWorkflow(
-  client: HatchetClient,
+  client: Declarations,
   options: CreateWorkflowOpts,
   handlers: Handler[],
 ) {
@@ -45,6 +45,7 @@ export function buildWorkflow(
 
   const built = new Map<string, Declaration>();
   const visiting = new Set<string>();
+
   /** Resolve parents before their child and reject cycles in the active path. */
   function add(name: string): Declaration {
     const existing = built.get(name);
@@ -69,6 +70,7 @@ export function buildWorkflow(
     built.set(name, task);
     return task;
   }
+
   for (const name of steps.keys()) add(name);
   return workflow;
 }
