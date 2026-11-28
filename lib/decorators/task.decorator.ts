@@ -15,16 +15,25 @@ type Step<T> = Omit<T, 'fn' | 'parents' | 'name'> & {
   parents?: readonly string[];
 };
 type Standalone<T> = Omit<T, 'fn'> & { worker?: string };
-export type TaskOptions = Step<Omit<CreateWorkflowTaskOpts, 'batch'>>;
+type ServerlessTaskOptions = {
+  /** Set false for pure serverless tasks that never call the engine. */
+  hatchetClient?: boolean;
+};
+export type TaskOptions = Step<Omit<CreateWorkflowTaskOpts, 'batch'>> &
+  ServerlessTaskOptions;
 export type DurableTaskOptions = Step<CreateWorkflowDurableTaskOpts>;
-export type BatchTaskOptions = TaskOptions &
+export type BatchTaskOptions = Omit<
+  TaskOptions,
+  'hatchetClient' | 'maxReassignmentsAllowed'
+> &
   Pick<CreateBatchTaskWorkflowOpts, 'batch'>;
 export type FailureOptions = Omit<CreateOnFailureTaskOpts, 'fn'>;
 export type SuccessOptions = Omit<CreateOnSuccessTaskOpts, 'fn'>;
 
 export type StandaloneTaskOptions = Standalone<
   Omit<CreateTaskWorkflowOpts, 'batch'>
->;
+> &
+  ServerlessTaskOptions;
 export type StandaloneDurableTaskOptions = Standalone<
   Omit<CreateDurableTaskWorkflowOpts, 'batch'>
 >;
