@@ -11,6 +11,7 @@ import {
   type HatchetModuleRootOptions,
 } from './hatchet.module-definition.js';
 import type { HatchetModuleOptions } from './interfaces/hatchet-module-options.interface.js';
+import { HatchetEndpoints } from './services/hatchet-endpoints.service.js';
 import { HatchetExplorer } from './services/hatchet-explorer.service.js';
 import { HatchetRegistry } from './services/hatchet-registry.service.js';
 
@@ -30,9 +31,10 @@ import { HatchetRegistry } from './services/hatchet-registry.service.js';
         client ?? HatchetClient.init(config, options, axiosConfig),
     },
     HatchetExplorer,
+    HatchetEndpoints,
     HatchetRegistry,
   ],
-  exports: [HatchetClient, HatchetRegistry],
+  exports: [HatchetClient, HatchetRegistry, HatchetEndpoints],
 })
 export class HatchetModule extends ConfigurableModuleClass {
   /** Export a factory-built workflow for injection via @InjectWorkflow(). */

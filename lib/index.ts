@@ -40,3 +40,4 @@ export {
   getWorkflowToken,
   type HatchetFeatureOptions,
 } from './hatchet-feature.module.js';
+export { HatchetEndpoints } from './services/hatchet-endpoints.service.js';
