@@ -1,3 +1,4 @@
+import { liveOptions } from './support/live.js';
 import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import {
@@ -17,7 +18,7 @@ const suffix = randomUUID().slice(0, 8);
 const name = `nestjs-test-${suffix}`;
 type Input = { value: number };
 
-/** Exercise the local engine with unique task names for each test run. */
+/** Exercise the configured engine with unique task names for each test run. */
 @Workflow({ name })
 class Calculator {
   /** Produce the parent value consumed by the durable step. */
@@ -70,6 +71,7 @@ it.runIf(process.env.HATCHET_LIVE_TEST === '1')(
     const app = await Test.createTestingModule({
       imports: [
         HatchetModule.forRoot({
+          ...liveOptions(),
           workers: [{ name, slots: 2, durableSlots: 2 }],
         }),
       ],

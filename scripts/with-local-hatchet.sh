@@ -9,6 +9,7 @@ HATCHET_CLIENT_TOKEN="$(docker compose -f compose.yml exec -T hatchet /hatchet-a
   --name nestjs-local --expiresIn 24h)"
 : "${HATCHET_CLIENT_TOKEN:?Hatchet did not return a local token}"
 export HATCHET_CLIENT_TOKEN
+export HATCHET_TEST_CLOUD=0
 export HATCHET_CLIENT_HOST_PORT=127.0.0.1:7077
 export HATCHET_CLIENT_API_URL=http://127.0.0.1:8888
 export HATCHET_CLIENT_TLS_STRATEGY=none
