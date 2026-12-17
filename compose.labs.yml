@@ -1,0 +1,7 @@
+# Used only by the disposable test:labs project. Requires Compose 2.24.4+.
+services:
+  hatchet:
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.125.0
+    ports: !override
+      - "127.0.0.1::8888"
+      - "127.0.0.1::7077"
