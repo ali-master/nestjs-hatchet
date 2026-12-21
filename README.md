@@ -204,7 +204,16 @@ Factories can be asynchronous. If definitions already exist, pass them directly 
 | Logs, metrics and tracing | `client.logs`, `client.metrics`, SDK OpenTelemetry entry point |
 | Other endpoints supported by the installed SDK | `client.api` and `client.admin` |
 
-Use the official SDK imports for condition builders, error classes, enums and optional integrations. Engine version, tenant permissions, optional peers and enabled features determine availability. The package targets Node.js workers. Provisioning Hatchet, serverless HTTP endpoints, sandbox infrastructure and cloud administration remain separate deployment concerns.
+Use the official SDK imports for condition builders, error classes, enums and optional integrations. Engine version, tenant permissions, optional peers and enabled features determine availability. The package supports Node.js workers and signed serverless handlers. Hosting, tenant entitlements and sandbox provider provisioning are managed separately.
+
+## Cloud and serverless
+
+- Use [HatchetServerlessModule](docs/serverless.md) to expose selected Nest providers through signed HTTP, Fetch or the official platform adapters. Install `@hatchet-dev/serverless@^0.2.1` for this entry point.
+- Inject `HatchetEndpoints` from the root module to list, create, read, update and delete endpoint registrations or inspect delivery events.
+- Use `registry.getTask<Input, Output>(name)` to retrieve a standalone declaration for `client.dynamicDag()`. Passing a multi-step workflow throws.
+- Install `@hatchet-dev/sandbox@^0.1.8` to run a callback in a [temporary sandbox](docs/cloud-testing.md#sandboxes) with automatic cleanup.
+
+Run `npm run test:labs` for an isolated local engine with dynamic DAGs, streams and endpoint management enabled. Use `npm run test:cloud` only with a dedicated test tenant. The [test guide](docs/cloud-testing.md) describes required credentials, optional checks and side effects.
 
 ## Worker lifecycle
 
