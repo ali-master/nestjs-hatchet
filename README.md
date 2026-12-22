@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@usex/nestjs-hatchet">npm</a> ·
+  <a href="#agent-skills">Agent skills</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/README.md">Guides</a> ·
   <a href="docs/api.md">API reference</a> ·
@@ -27,6 +28,31 @@ npm install @usex/nestjs-hatchet
 **Node.js 22.12+** · **NestJS 11 or 12** · **Hatchet TypeScript SDK ^1.52.0** · **ESM**
 
 For the examples, set `"type": "module"` in `package.json` and use TypeScript with `module: "NodeNext"`, `experimentalDecorators: true` and `emitDecoratorMetadata: true`. Install the optional [serverless](docs/serverless.md) and [sandbox](docs/cloud-testing.md#sandboxes) packages only if you use those features.
+
+## Agent skills
+
+Install the four optional [skills.sh](https://skills.sh/docs/cli) skills from your NestJS project. Choose your coding agent when prompted.
+
+```sh
+npx skills add ali-master/nestjs-hatchet --skill "nestjs-hatchet*"
+```
+
+| Skill | When to use it |
+| --- | --- |
+| [`nestjs-hatchet`](skills/nestjs-hatchet/SKILL.md) | Configure connections and submit typed runs from a separate API process. |
+| [`nestjs-hatchet-workflows`](skills/nestjs-hatchet-workflows/SKILL.md) | Build task graphs, assign workers and configure retries, rate limits and schedules. |
+| [`nestjs-hatchet-outbox`](skills/nestjs-hatchet-outbox/SKILL.md) | Enqueue work in a PostgreSQL transaction and recover failed deliveries. |
+| [`nestjs-hatchet-testing`](skills/nestjs-hatchet-testing/SKILL.md) | Test handlers offline, inspect workflows and diagnose idle workers. |
+
+To install just one skill for Codex, pass its exact name and agent ID.
+
+```sh
+npx skills add ali-master/nestjs-hatchet --skill nestjs-hatchet-workflows --agent codex
+```
+
+Try asking your agent to “Use `nestjs-hatchet-workflows` to validate an order, then generate a quote using the validation result.”
+
+To preview the skills in a local checkout of this repository, run `npx skills add ./skills --list`. Remove `--list` to select and install them.
 
 ## Quick start
 
