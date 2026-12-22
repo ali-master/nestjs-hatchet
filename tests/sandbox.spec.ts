@@ -37,3 +37,19 @@ it.each(['success', 'operation', 'cleanup', 'both'])(
     }
   },
 );
+
+it('exposes the runtime namespace for persistent sandboxes', async () => {
+  const sandbox = { list: vi.fn().mockResolvedValue([]) };
+  const app = await Test.createTestingModule({
+    providers: [
+      HatchetSandbox,
+      { provide: HatchetClient, useValue: { sandbox } },
+    ],
+  }).compile();
+  try {
+    expect(await app.get(HatchetSandbox).workspaces.list()).toEqual([]);
+    expect(sandbox.list).toHaveBeenCalledOnce();
+  } finally {
+    await app.close();
+  }
+});

@@ -2,10 +2,15 @@ import { Sandbox, type SandboxOpts } from '@hatchet-dev/sandbox';
 import { HatchetClient } from '@hatchet-dev/typescript-sdk/v1';
 import { Injectable } from '@nestjs/common';
 
-/** Manage ephemeral workspaces on the sandbox provider configured for this tenant. */
+/** Manage temporary and persistent workspaces on the sandbox provider configured for this tenant. */
 @Injectable()
 export class HatchetSandbox {
   constructor(private readonly client: HatchetClient) {}
+
+  /** Access persistent sandbox creation, connection, listing and deletion. */
+  get workspaces(): HatchetClient['sandbox'] {
+    return this.client.sandbox;
+  }
 
   /** Create a workspace for one operation and terminate it even if the operation fails. */
   async run<T>(
@@ -31,4 +36,5 @@ export class HatchetSandbox {
     return result;
   }
 }
+
 export { Sandbox, type SandboxOpts };
