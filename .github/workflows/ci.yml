@@ -17,9 +17,12 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      - run: npm ci
+      - if: matrix.nest == 12
+        run: npm ci
       - if: matrix.nest == 11
-        run: npm install --no-save @nestjs/common@11 @nestjs/core@11 @nestjs/testing@11 @nestjs/platform-express@11 @nestjs/platform-fastify@11 @nestjs/websockets@11 @nestjs/platform-ws@11 @nestjs/microservices@11 @nestjs/swagger@11
+        run: |
+          npm pkg set devDependencies.@nestjs/common=11 devDependencies.@nestjs/core=11 devDependencies.@nestjs/testing=11 devDependencies.@nestjs/platform-express=11 devDependencies.@nestjs/platform-fastify=11 devDependencies.@nestjs/websockets=11 devDependencies.@nestjs/platform-ws=11 devDependencies.@nestjs/microservices=11 devDependencies.@nestjs/swagger=11
+          npm install --package-lock=false
       - run: npm run build
       - run: npm run typecheck
       - run: npm run lint
@@ -29,7 +32,8 @@ jobs:
       - if: matrix.nest == 11 && matrix.node == 24
         working-directory: sample/graphql
         run: |
-          npm install --no-save @nestjs/common@11 @nestjs/core@11 @nestjs/testing@11 @nestjs/platform-express@11 @nestjs/platform-fastify@11 @nestjs/graphql@13 @nestjs/apollo@13 @nestjs/mercurius@13
+          npm pkg set dependencies.@nestjs/common=11 dependencies.@nestjs/core=11 devDependencies.@nestjs/testing=11 dependencies.@nestjs/platform-express=11 dependencies.@nestjs/platform-fastify=11 dependencies.@nestjs/graphql=13 dependencies.@nestjs/apollo=13 dependencies.@nestjs/mercurius=13
+          npm install --package-lock=false
           npm test
       - run: npm pack --dry-run
 
@@ -43,4 +47,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run build
       - run: npm run test:labs
+      - run: npm run test:containers

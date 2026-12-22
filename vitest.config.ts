@@ -15,6 +15,7 @@ export default defineConfig({
   test: {
     name: 'hatchet',
     globals: true,
+    maxWorkers: 8,
     globalSetup: ['./scripts/setup-hatchet.mjs'],
     provide: { localHatchet: null },
     setupFiles: ['reflect-metadata'],
