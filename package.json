@@ -1,6 +1,6 @@
 {
   "name": "@usex/nestjs-hatchet",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Hatchet tasks, workflows and managed workers for NestJS",
   "keywords": [
     "nestjs",
