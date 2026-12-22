@@ -75,11 +75,22 @@ export function referenceProvider(ref: Reference, connection?: string) {
   return {
     provide: referenceToken(ref, connection),
     inject: [getHatchetToken(connection), HatchetExecutionContext],
-    useFactory: (client: HatchetClient, context: HatchetExecutionContext) => ({
-      run: (input: InputType, opts?: RunOpts) =>
-        client.run(name, input, context.options(opts)),
-      runNoWait: (input: InputType, opts?: RunOpts) =>
-        client.runNoWait(name, input, context.options(opts)),
-    }),
+    useFactory: (client: HatchetClient, context: HatchetExecutionContext) => {
+      const standalone =
+        typeof ref === 'function' && Reflect.hasMetadata(HATCHET_TASK, ref);
+      const runNoWait = async (input: InputType, opts?: RunOpts) => {
+        const run = await client.runNoWait(name, input, context.options(opts));
+        // Match TaskWorkflowDeclaration so a remote task returns its own step output.
+        if (standalone) run._standaloneTaskName = name;
+        return run;
+      };
+      return {
+        run: async (input: InputType, opts?: RunOpts) =>
+          standalone
+            ? (await runNoWait(input, opts)).output
+            : client.run(name, input, context.options(opts)),
+        runNoWait,
+      };
+    },
   };
 }

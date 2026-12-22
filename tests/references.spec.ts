@@ -28,7 +28,13 @@ it('routes typed references without local workers', async () => {
       @InjectTask(Jobs.prototype.pay) readonly task: TaskRef<Jobs['pay']>,
     ) {}
   }
-  const client = { ...createTestClient(), run: vi.fn(), runNoWait: vi.fn() };
+  const client = {
+    ...createTestClient(),
+    run: vi.fn(),
+    runNoWait: vi
+      .fn()
+      .mockResolvedValueOnce({ output: Promise.resolve({ id: 1 }) }),
+  };
   const app = await Test.createTestingModule({
     imports: [
       HatchetModule.forRoot({
@@ -39,12 +45,16 @@ it('routes typed references without local workers', async () => {
     providers: [Api],
   }).compile();
   const api = app.get(Api);
-  await api.task.run({ id: 1 });
+  expect(await api.task.run({ id: 1 })).toEqual({ id: 1 });
+  expect(await client.runNoWait.mock.results[0].value).toHaveProperty(
+    '_standaloneTaskName',
+    'pay',
+  );
   const ref = await api.dag.runNoWait({ order: 'abc' });
   expectTypeOf<typeof ref.result>().returns.resolves.toEqualTypeOf<{
     charge: { order: string };
   }>();
-  expect(client.run).toHaveBeenCalledWith('pay', { id: 1 }, undefined);
+  expect(client.runNoWait).toHaveBeenCalledWith('pay', { id: 1 }, undefined);
   expect(client.runNoWait).toHaveBeenCalledWith(
     'dag',
     { order: 'abc' },

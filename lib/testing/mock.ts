@@ -93,7 +93,7 @@ export class HatchetMockClient {
     const id = 'mock-' + ++this.sequence;
     const result = this.execute(mock, { name, input, options, attempt: 0, id });
     void result.catch(() => undefined);
-    return { getWorkflowRunId: () => id, result: () => result };
+    return { getWorkflowRunId: () => id, output: result, result: () => result };
   }
   private async execute(mock: Mock, call: Call) {
     for (let attempt = 0; ; attempt++) {
