@@ -40,7 +40,11 @@ export async function startHatchetContainer(
         SERVER_GRPC_INSECURE: 't',
         SERVER_GRPC_BROADCAST_ADDRESS: 'localhost:7077',
         SERVER_URL: 'http://localhost:8888',
+        SERVER_AUTH_COOKIE_DOMAIN: 'localhost',
         SERVER_AUTH_COOKIE_INSECURE: 't',
+        SERVER_AUTH_SET_EMAIL_VERIFIED: 't',
+        SERVER_INTERNAL_CLIENT_INTERNAL_GRPC_BROADCAST_ADDRESS:
+          'localhost:7077',
       })
       .withExposedPorts(7077, 8888)
       .withWaitStrategy(Wait.forHttp('/api/v1/meta', 8888))
