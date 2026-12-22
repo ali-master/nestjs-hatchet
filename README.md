@@ -10,10 +10,13 @@ Use Node.js 22.12+ and NestJS 11 or 12. Enable `experimentalDecorators` and `emi
 
 ## Run your first task
 
-Set `HATCHET_CLIENT_TOKEN` in your environment. In your Nest application, use the following `src/main.ts` to start a worker and print `{ message: 'Hello, NestJS!' }`. You can also [run the example locally with Docker Compose](#examples).
+Run `npm run sample:local -- hello` from this checkout after `npm ci` to start [Hatchet Lite](#local-development-with-docker-compose) and print `{ message: 'Hello, NestJS!' }`.
+
+In your own Nest application, pass the local connection directly to `HatchetModule.forRoot`. This `src/main.ts` reads a token from standard input. The Compose command below supplies it without a dotenv file or exported credentials.
 
 ```ts
 import 'reflect-metadata';
+import { readFileSync } from 'node:fs';
 import { Injectable, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { HatchetModule, HatchetRegistry, StandaloneTask } from '@usex/nestjs-hatchet';
@@ -26,8 +29,16 @@ class Greetings {
   }
 }
 
+const token = readFileSync(0, 'utf8').trim();
+if (!token) throw new Error('A local Hatchet token is required');
+
 @Module({
-  imports: [HatchetModule.forRoot({ workers: [{ name: 'hello-worker' }] })],
+  imports: [
+    HatchetModule.forRoot({
+      config: { token, host: 'localhost' },
+      workers: [{ name: 'hello-worker' }],
+    }),
+  ],
   providers: [Greetings],
 })
 class AppModule {}
@@ -36,6 +47,15 @@ const app = await NestFactory.createApplicationContext(AppModule);
 app.enableShutdownHooks();
 const hello = app.get(HatchetRegistry).getTask<{ name: string }, { message: string }>('hello');
 console.log(await hello.run({ name: 'NestJS' }));
+```
+
+After building your app, run this from the directory containing [compose.yml](compose.yml). Adjust the path to your compiled entry point. Use plaintext transport only for the loopback development engine.
+
+```sh
+docker compose up -d --wait
+docker compose exec -T hatchet /hatchet-admin token create \
+  --config /config --tenant-id 707d0855-80ab-4e1f-a156-f1c4546cbf52 \
+  --expiresIn 24h | node dist/main.js
 ```
 
 Nest waits for the worker to register before returning the application context. The worker stays available for more calls until you press Ctrl+C. See the [one-shot runner](sample/src/main.ts) for explicit shutdown.
@@ -139,7 +159,7 @@ npm run sample:local -- --once
 
 [compose.yml](compose.yml) runs [Hatchet Lite](https://docs.hatchet.run/self-hosting/hatchet-lite) and PostgreSQL. Open [the dashboard](http://localhost:8888) with the initial local credentials `admin@example.com` and `Admin123!!`. The dashboard and gRPC port `7077` bind to loopback. PostgreSQL stays on the Compose network. Use this configuration for local development only.
 
-The test and sample commands start the stack if needed, wait for the health checks and obtain a 24-hour token for the local tenant. The token stays in the child process environment. No changes to `.env` or your shell are required. The tests and the Nest worker run on the host.
+The samples pipe a 24-hour token directly from the container to the Nest process. The samples use the loopback addresses in the token. Tests pass a one-hour token and the host and ports reported by Compose through Vitest's in-memory context. No local connection values are read from or exported to the environment.
 
 - `npm run test:local` runs the offline suite and live development engine tests.
 - `npm run sample:local -- --once` builds the package and runs the greeting workflow once.
@@ -147,17 +167,54 @@ The test and sample commands start the stack if needed, wait for the health chec
 - `docker compose logs -f hatchet` follows engine and API logs.
 - `docker compose down` stops the stack and keeps the database and Hatchet configuration. Adding `--volumes` deletes local runs, credentials and configuration.
 
-### Use an existing Hatchet engine
+## Configure Local and Cloud connections
 
-Use a development tenant with worker and run permissions. From this checkout, set `HATCHET_CLIENT_TOKEN` in your shell using the credentials for [your engine](https://docs.hatchet.run/v1/running-locally). Keep tokens out of source control. The SDK reads the process environment. The sample does not load a dotenv file.
+`HatchetModule.forRoot` and `forRootAsync` accept the same [`HatchetConnectionOptions`](lib/interfaces/hatchet-module-options.interface.ts) under `config`. Pass a token from your application or the local Compose command. The module trims it and rejects blank credentials.
 
-```sh
-npm ci
-npm run build
-npm run start:sample -- --once
+```ts
+// Works with both Hatchet Lite and Cloud tokens that include addresses
+HatchetModule.forRoot({ config: { token } });
 ```
 
-The [greeting sample](sample/src/greeting.workflow.ts) trims a name in one task, reads that output in another and prints `Hello, NestJS!`. Omit `--once` to keep the worker running. It also handles `user:created` events.
+To use the same host for gRPC and HTTP, pass a hostname, IPv4 address or IPv6 address without a scheme or port.
+
+```ts
+HatchetModule.forRoot({
+  config: { token, host: 'localhost', grpcPort: 7077, apiPort: 8888 },
+});
+```
+
+```ts
+// Cloud with a custom retry count and worker health check
+HatchetModule.forRoot({
+  config: {
+    token,
+    namespace: 'orders',
+    healthcheck: { enabled: true },
+    retrier: { maxAttempts: 3 },
+    otel: { excludedAttributes: ['input'] },
+  },
+});
+```
+
+Each override changes only the supplied fields. For example, the Cloud worker above uses health check port `8001` and retains the default retry interval and jitter. The module resolves each address in this order.
+
+1. An explicit `host_port` or `api_url` wins for that address.
+2. With `host`, the module builds both endpoints using `grpcPort` (default `7077`) and `apiPort` (default `8888`). Loopback hosts use HTTP. Other hosts use HTTPS.
+3. Without `host`, the client uses `grpc_broadcast_address` and `server_url` from the token. A port override changes only the corresponding port, preserving separate hosts and the API path. Supply missing addresses directly.
+
+The default `tls_config.tls_strategy` is `none` only when both addresses point to loopback and the API uses HTTP. All other connections default to `tls`. Remote engines require HTTPS and gRPC TLS or mTLS.
+
+| Shared setting | Default |
+| --- | --- |
+| `namespace` | Empty string |
+| `healthcheck` | `{ enabled: false, port: 8001 }` |
+| `log_level` | `INFO` |
+| `grpc_max_recv_message_length`, `grpc_max_send_message_length` | 4 MiB each |
+| `retrier` | `{ maxAttempts: 8, initialInterval: 0.1, maxJitter: 100 }` |
+| `otel` | `{ excludedAttributes: [], includeTaskNameInSpanName: false, individualRunSpansForBulkRun: false }` |
+
+**Upgrading from 0.1.0** — If you supplied a partial `config` and relied on the SDK to find a token, pass `config.token` explicitly. Omit the entire `config` object to keep SDK configuration discovery, including environment variables. You can also inject an existing `client`. See the [Cloud test guide](docs/cloud-testing.md) for the opt-in test target.
 
 ## Cloud and serverless
 
@@ -182,8 +239,8 @@ The offline suite uses SDK declarations without a token. In a Nest testing modul
 npm test
 # Start the local Compose stack and run all tests.
 npm run test:local
-# Use a disposable test tenant with HATCHET_CLIENT_TOKEN already set.
-HATCHET_LIVE_TEST=1 npm run test:e2e
+# Run the isolated local suite with extra features enabled.
+npm run test:labs
 ```
 
 The opt-in test registers uniquely named workflows, starts a worker, runs a DAG with a durable sleep, sends an event, executes a batch and creates and deletes a schedule and a cron trigger. Workflow definitions and run history remain in the test tenant.

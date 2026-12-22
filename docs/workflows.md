@@ -55,15 +55,13 @@ The SDK handles [batch output validation](https://docs.hatchet.run/v1/batch-task
 
 ## Configuration
 
-Configure one root per application. `forRoot()` creates a producer using the SDK's environment configuration. A worker is created only when listed in `workers`. A decorated workflow without an explicit assignment uses the single configured worker. With several workers, set `worker` on each workflow or standalone task. All workflow names must be unique within the root.
+Configure one root per application. Pass `config` at initialization. Omit `workers` for a producer-only application. A worker is created only when listed in `workers`. A decorated workflow without an explicit assignment uses the single configured worker. With several workers, set `worker` on each workflow or standalone task. All workflow names must be unique within the root.
 
 ```ts
 HatchetModule.forRootAsync({
   isGlobal: true,
-  imports: [ConfigModule],
-  inject: [ConfigService],
-  useFactory: (config: ConfigService) => ({
-    config: { token: config.getOrThrow<string>('HATCHET_CLIENT_TOKEN') },
+  useFactory: async () => ({
+    config: { token: await readLocalToken() },
     workers: [
       { name: 'orders', slots: 10, durableSlots: 5, readyTimeoutMs: 15_000 },
       { name: 'emails', slots: 3, labels: { region: 'us' } },
@@ -72,7 +70,7 @@ HatchetModule.forRootAsync({
 });
 ```
 
-This example uses `@nestjs/config`. `useClass` and `useExisting` accept a `HatchetOptionsFactory` with `createHatchetOptions()`. Pass `config`, `options` and `axiosConfig` to forward the arguments of `HatchetClient.init`, or supply a configured `client` for [middleware and authentication](https://docs.hatchet.run/v1/middleware), custom transports or an [embedded engine](https://docs.hatchet.run/v1/embedded). The caller owns an externally supplied client and any sidecar it started.
+Supply your own `readLocalToken()` function to return a token from a trusted source. The [local examples](../sample/src/local.ts) read the token from standard input. `useClass` and `useExisting` accept a `HatchetOptionsFactory` with `createHatchetOptions()`. Pass `config`, `options` and `axiosConfig` to forward the arguments of `HatchetClient.init`, or supply a configured `client` for [middleware and authentication](https://docs.hatchet.run/v1/middleware), custom transports or an [embedded engine](https://docs.hatchet.run/v1/embedded). The caller owns an externally supplied client and any sidecar it started.
 
 ## Produce and manage work
 

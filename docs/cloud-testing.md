@@ -10,7 +10,9 @@
 | `npm run test:labs` | Disposable local Compose project | Local suite plus dynamic DAGs, durable streams, authenticated webhooks, filters, rate limits, session-only reads and disabled endpoint and sandbox provider management |
 | `npm run test:cloud` | Explicit test tenant | Live worker tests, tenant checks and selected opt-in features |
 
-The Labs command requires Docker Compose 2.24.4 or newer for `!override`. It uses a unique project, loopback ports and fresh volumes. It starts Hatchet Lite v0.125.0 because the SDK requires this version for dynamic DAGs. It enables durable streams, sandbox providers and serverless registration through the local admin session and restarts the temporary engine to refresh tenant permissions. It removes only that project's volumes on completion. The admin cookie is passed to the child test process for membership and token listing. The sandbox provider is disabled and uses a random test key. No vendor workspace is started. The persistent stack stays on v0.123.4.
+The local targets use Vitest setup to obtain a short-lived token and the host and ports published by Compose. Vitest passes these values in memory as `config.token`, `config.host`, `config.grpcPort` and `config.apiPort`. Both targets select their own local client even when Cloud credentials are present.
+
+The Labs command requires Docker Compose 2.24.4 or newer for `!override`. It uses a unique project, loopback ports and fresh volumes. It starts Hatchet Lite v0.125.0 because the SDK requires this version for dynamic DAGs. It enables durable streams, sandbox providers and serverless registration through the local admin session and restarts the temporary engine to refresh tenant permissions. It removes only that project's volumes on completion. The admin cookie is passed through the same Vitest context for membership and token listing. The sandbox provider is disabled and uses a random test key. No vendor workspace is started. The persistent stack stays on v0.123.4.
 
 ## Run on a disposable Cloud tenant
 
