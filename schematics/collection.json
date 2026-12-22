@@ -1,0 +1,29 @@
+{
+  "schematics": {
+    "nest-add": {
+      "factory": "../dist/cli/schematics.cjs#install",
+      "description": "Generate Hatchet nest-add",
+      "schema": "./schema.json"
+    },
+    "workflow": {
+      "factory": "../dist/cli/schematics.cjs#workflow",
+      "description": "Generate Hatchet workflow",
+      "schema": "./schema.json"
+    },
+    "task": {
+      "factory": "../dist/cli/schematics.cjs#task",
+      "description": "Generate Hatchet task",
+      "schema": "./schema.json"
+    },
+    "worker": {
+      "factory": "../dist/cli/schematics.cjs#worker",
+      "description": "Generate Hatchet worker",
+      "schema": "./schema.json"
+    },
+    "cron": {
+      "factory": "../dist/cli/schematics.cjs#cron",
+      "description": "Generate Hatchet cron",
+      "schema": "./schema.json"
+    }
+  }
+}

@@ -199,3 +199,9 @@ Run `npm run build && npx tsc -p sample/tsconfig.json`, then `node dist/cli/main
 After compiling the inspection example run `node dist/cli/main.js graph sample/dist/features/inspect.js html > workflows.html`. Open it locally to search and zoom. Other formats are `mermaid`, `json` and `svg`. Graphs show static step dependencies. Dynamic runtime fan-out cannot be inferred. JSON also indicates success and failure hooks.
 
 [Sample](../sample/src/features/graph.ts) · [Tests](../tests/graph.spec.ts)
+
+## Nest schematics
+
+Install the published version with `nest add @usex/nestjs-hatchet`. The `nest-add` schematic writes a producer-only `registerHatchet(config)` factory. Import its result in AppModule, add workers explicitly when ready and register generated providers. Run `nest g workflow payment -c @usex/nestjs-hatchet`. Replace workflow with `task`, `worker` or `cron`. The worker generator selects an existing worker by name. No existing files are overwritten.
+
+[Sample](../sample/src/features/schematics.ts) · [Tests](../tests/schematics.spec.ts)

@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the component"
+    },
+    "sourceRoot": {
+      "type": "string",
+      "default": "src"
+    },
+    "path": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string"
+    },
+    "flat": {
+      "type": "boolean"
+    },
+    "spec": {
+      "type": "boolean"
+    },
+    "specFileSuffix": {
+      "type": "string"
+    },
+    "format": {
+      "type": "boolean"
+    },
+    "project": {
+      "type": "string"
+    },
+    "skipImport": {
+      "type": "boolean"
+    }
+  }
+}
