@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">NestJS Hatchet · Strike</title>
+  <desc id="desc">A compact blue hatchet with two parallel speed lines and a circular pivot.</desc>
+  <g transform="rotate(39 128 128)">
+    <path fill="#1354E9" d="M104 71H145L135 230Q134 245 120 245H105Q93 245 94 231Z"/>
+    <path fill="#1354E9" d="M77 36Q77 26 87 26H231Q246 68 227 131C195 125 169 99 135 97H86Q77 97 77 88Z"/>
+    <circle cx="124" cy="61" r="13" fill="white"/>
+  </g>
+  <g fill="#159FFF" transform="skewX(-38)">
+    <rect x="114" y="106" width="56" height="13" rx="6.5"/>
+    <rect x="124" y="132" width="46" height="13" rx="6.5"/>
+  </g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">NestJS Hatchet · Switch</title>
+  <desc id="desc">Opposing switchbacks connect like the crossbar of an H on a midnight tile.</desc>
+  <path fill="#101623" d="M128 8C176 8 202 8 224 30S248 80 248 128S248 204 226 226S176 248 128 248S52 248 30 226S8 176 8 128S8 52 30 30S80 8 128 8Z"/>
+  <path fill="#F6FAFF" d="M54 74Q54 54 74 54H94V107H137L99 149H94V184Q94 202 75 202H54Z"/>
+  <path fill="#54B8FF" d="M202 182Q202 202 182 202H162V149H119L157 107H162V72Q162 54 181 54H202Z"/>
+</svg>

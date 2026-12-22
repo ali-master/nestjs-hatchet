@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">NestJS Hatchet · Liquid Glass</title>
+  <desc id="desc">Clear, rounded glass forms an H above curved layers of glacial blue.</desc>
+  <defs>
+    <path id="tile" d="M128 10C176 10 203 10 224 31S246 80 246 128S246 204 225 225S176 246 128 246S52 246 31 225S10 176 10 128S10 52 31 31S80 10 128 10Z"/>
+    <clipPath id="crop"><use href="#tile"/></clipPath>
+    <path id="h" d="M54 77C54 44 99 44 99 77V95Q99 107 111 107H145Q157 107 157 95V77C157 44 202 44 202 77V179C202 212 157 212 157 179V161Q157 149 145 149H111Q99 149 99 161V179C99 212 54 212 54 179Z"/>
+    <clipPath id="lens"><use href="#h"/></clipPath>
+    <linearGradient id="sky" x2=".8" y2="1">
+      <stop stop-color="#DAF9FF"/><stop offset=".32" stop-color="#6DD6FF"/><stop offset=".72" stop-color="#0070FF"/><stop offset="1" stop-color="#02289F"/>
+    </linearGradient>
+    <linearGradient id="wave" x1=".2" y1=".1" x2=".7" y2=".95">
+      <stop stop-color="#EEFFFF"/><stop offset=".24" stop-color="#82EEFF"/><stop offset=".51" stop-color="#009BFF"/><stop offset="1" stop-color="#002BC8"/>
+    </linearGradient>
+    <linearGradient id="deep" x1=".9" y1=".1" x2=".4" y2="1">
+      <stop stop-color="#00177D"/><stop offset=".44" stop-color="#064DEF"/><stop offset=".82" stop-color="#47AEFF"/><stop offset="1" stop-color="#D1FFFF"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".2" y1="0" x2=".67" y2="1">
+      <stop stop-color="white"/><stop offset=".32" stop-color="white" stop-opacity=".2"/><stop offset=".52" stop-color="#D0FEFF"/><stop offset=".72" stop-color="#8DCFFF" stop-opacity=".28"/><stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1=".1" x2=".75" y2="1">
+      <stop stop-color="white" stop-opacity=".94"/><stop offset=".35" stop-color="#DBFAFF" stop-opacity=".29"/><stop offset=".63" stop-color="white" stop-opacity=".04"/><stop offset="1" stop-color="#EFFCFF" stop-opacity=".81"/>
+    </linearGradient>
+    <filter id="soft" x="-35%" y="-35%" width="170%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="sharp" x="-35%" y="-35%" width="170%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.4"/></filter>
+  </defs>
+  <g clip-path="url(#crop)">
+    <use href="#tile" fill="url(#sky)"/>
+    <path fill="url(#wave)" d="M-5 161C65 136 120 165 186 63Q218 16 270 16V267H-5Z"/>
+    <path fill="url(#deep)" d="M-5 228C80 153 165 253 260 65V267H-5Z"/>
+    <use href="#tile" stroke="url(#edge)" stroke-width="14" fill="none" filter="url(#soft)"/>
+    <use href="#h" fill="#002B93" opacity=".69" transform="translate(2 10)" filter="url(#soft)"/>
+    <use href="#h" fill="#0323A3" opacity=".56" transform="translate(0 3)" filter="url(#sharp)"/>
+    <g clip-path="url(#lens)">
+      <use href="#h" fill="url(#sky)"/>
+      <path fill="url(#wave)" d="M28 142C120 92 128 163 217 19V222H28Z"/>
+      <path fill="url(#deep)" d="M40 190C110 143 185 190 222 62V240H40Z"/>
+      <use href="#h" fill="url(#glass)" stroke="#153BBA" stroke-width="11" stroke-opacity=".44" filter="url(#sharp)"/>
+      <use href="#h" fill="none" stroke="#E8FFFF" stroke-width="9" filter="url(#sharp)" transform="translate(-2 -2)"/>
+      <use href="#h" fill="none" stroke="url(#edge)" stroke-width="5"/>
+      <path d="M60 102V75Q62 55 82 59M163 82V74Q164 56 184 59M107 113H145" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+    <use href="#tile" stroke="url(#edge)" stroke-width="5" fill="none"/>
+  </g>
+</svg>

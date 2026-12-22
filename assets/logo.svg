@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">NestJS Hatchet · Fold</title>
+  <desc id="desc">An azure ribbon folds into a forward-leaning N with two chisel-cut ends.</desc>
+  <defs>
+    <linearGradient id="tail" x1="76" y1="58" x2="46" y2="224" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#051976"/><stop offset=".46" stop-color="#103BCC"/><stop offset="1" stop-color="#178BFF"/>
+    </linearGradient>
+    <linearGradient id="head" x1="210" y1="28" x2="174" y2="200" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#37C8FF"/><stop offset=".5" stop-color="#006DFF"/><stop offset="1" stop-color="#092995"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="61" y1="38" x2="182" y2="219" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6DE3FF"/><stop offset=".28" stop-color="#1BACFF"/><stop offset=".66" stop-color="#086BFF"/><stop offset="1" stop-color="#2142E7"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tail)" d="M47 58Q50 42 65 42H96L109 64L87 182Q85 192 76 198L24 230Q12 237 15 223Z"/>
+  <path fill="url(#head)" d="M209 198Q206 214 191 214H160L147 192L169 74Q171 64 180 58L232 26Q244 19 241 33Z"/>
+  <path fill="url(#fold)" d="M47 58Q50 42 65 42H106Q118 42 124 54L191 187Q199 202 209 198Q206 214 191 214H150Q138 214 132 202L65 69Q57 54 47 58Z"/>
+  <path fill="#fff" opacity=".34" d="M47 58Q50 42 65 42H106Q118 42 124 54L161 128L122 55Q116 45 105 45H65Q53 45 47 58Z"/>
+</svg>
