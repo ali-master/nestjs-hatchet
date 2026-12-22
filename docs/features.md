@@ -43,3 +43,9 @@ Limit parallel runs per CEL key across workers. Can also decorate a workflow cla
 Require a matching label on the worker. Set labels on the worker before submitting work.
 
 [Sample](../sample/src/features/labels.ts) · [Tests](../tests/labels.spec.ts)
+
+## Idempotent
+
+Use server-side TTL or status keys on workflows and standalone tasks. Requires engine support. Retries of the same run still need idempotent side effects.
+
+[Sample](../sample/src/features/idempotency.ts) · [Tests](../tests/idempotency.spec.ts)

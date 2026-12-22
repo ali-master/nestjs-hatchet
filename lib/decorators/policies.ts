@@ -90,3 +90,7 @@ export const RequiresWorkerLabels = (
       Object.entries(labels).map(([key, v]) => [key, { ...v, required: true }]),
     ),
   });
+/** Use server-side TTL or status keys on workflows and standalone tasks. */
+export const Idempotent = (
+  idempotency: import('@hatchet-dev/typescript-sdk/v1').IdempotencyConfig,
+) => policy({ idempotency }, true);

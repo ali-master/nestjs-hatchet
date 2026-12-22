@@ -52,3 +52,4 @@ export { Retry } from './decorators/policies.js';
 export { Timeout } from './decorators/policies.js';
 export { Concurrency } from './decorators/policies.js';
 export { RequiresWorkerLabels } from './decorators/policies.js';
+export { Idempotent } from './decorators/policies.js';
