@@ -6,13 +6,16 @@
 | --- | --- | --- |
 | `npm test` | In process and loopback | Nest modules, worker failure paths, sandbox cleanup doubles, signed Fetch, Express and Fastify delivery, WebSocket and TCP producers, adapter functions, durable eviction and resume with the SDK test operator |
 | `npm run test:graphql` | Loopback, isolated GraphQL sample | Apollo on Express and Fastify, Mercurius on Fastify, mutations, queries and invalid run IDs |
-| `npm run test:local` | Persistent development Compose project | Offline suite plus real workers, task and queue metrics, tenant policies, resource lists, DAGs, retries, child runs, events, batch tasks, schedules and cron |
-| `npm run test:labs` | Disposable local Compose project | Local suite plus dynamic DAGs, durable streams, authenticated webhooks, filters, rate limits, session-only reads and disabled endpoint and sandbox provider management |
+| `npm run test:local` | Persistent full stack | Offline suite plus real workers, task and queue metrics, tenant policies, resource lists, DAGs, retries, child runs, events, batch tasks, schedules and cron |
+| `npm run test:lite` | Persistent Lite stack | Same local checks against the single Hatchet container and PostgreSQL |
+| `npm run test:labs` | Disposable full stack | Local suite plus dynamic DAGs, durable streams, authenticated webhooks, filters, rate limits, session-only reads and disabled endpoint and sandbox provider management |
 | `npm run test:cloud` | Explicit test tenant | Live worker tests, tenant checks and selected opt-in features |
 
-The local targets use Vitest setup to obtain a short-lived token and the host and ports published by Compose. Vitest passes these values in memory as `config.token`, `config.host`, `config.grpcPort` and `config.apiPort`. Both targets select their own local client even when Cloud credentials are present.
+The local targets use Vitest setup to obtain a short-lived token and the host and ports published by Compose. Vitest passes these values in memory as `config.token`, `config.host`, `config.grpcPort` and `config.apiPort`. All three targets select their own local client even when Cloud credentials are present.
 
-The Labs command requires Docker Compose 2.24.4 or newer for `!override`. It uses a unique project, loopback ports and fresh volumes. It starts Hatchet Lite v0.125.0 because the SDK requires this version for dynamic DAGs. It enables durable streams, sandbox providers and serverless registration through the local admin session and restarts the temporary engine to refresh tenant permissions. It removes only that project's volumes on completion. The admin cookie is passed through the same Vitest context for membership and token listing. The sandbox provider is disabled and uses a random test key. No vendor workspace is started. The persistent stack stays on v0.123.4.
+The Labs command requires Compose 2.24.4 or newer for `!override`. It combines [the full stack](../compose.yml) with [isolated ports](../compose.labs.yml) under a unique project name. The engine seeds its tenant defaults before tests start. Tests verify the feature flags, observability and Prometheus configuration, then exercise dynamic DAGs, streams and administrative operations. The dashboard session cookie is used only for session-specific checks. No external sandbox or deployed serverless endpoint is required. Cleanup removes only the disposable project's volumes.
+
+See [local development](local-development.md) for the two persistent stacks, sample runners and ports.
 
 ## Run on a disposable Cloud tenant
 

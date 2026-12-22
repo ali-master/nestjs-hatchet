@@ -56,6 +56,27 @@ describe.runIf(live)('dashboard resources', () => {
   );
 
   it.runIf(labs)(
+    'seeds the full stack with tenant features and observability enabled',
+    async () => {
+      expect(await resources.settings.entitlements()).toMatchObject({
+        auditLogs: true,
+        prometheusMetrics: true,
+        strictAdditionalMetadataFilters: true,
+        durableStreams: true,
+        serverlessOperator: true,
+        sandboxOperator: true,
+      });
+      const meta = await fetch(
+        `http://${local!.host}:${local!.apiPort}/api/v1/meta`,
+      );
+      expect(await meta.json()).toMatchObject({
+        observabilityEnabled: true,
+        prometheusServerEnabled: true,
+      });
+    },
+  );
+
+  it.runIf(labs)(
     'uses session authentication only for the two admin requests',
     async () => {
       const origin = `http://${local!.host}:${local!.apiPort}`;

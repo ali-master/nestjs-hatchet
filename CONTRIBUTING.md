@@ -12,7 +12,7 @@ npm run format
 npm pack --dry-run
 ```
 
-Vitest runs the offline suite by default. Keep new integration tests independent of developer credentials. Use `npm run test:local` for the live suite with [Docker Compose](README.md#local-development-with-docker-compose).
+Vitest runs the offline suite by default. Keep new integration tests independent of developer credentials. Use `npm run test:local` for Full or `npm run test:lite` for Lite with [Docker Compose](docs/local-development.md).
 
 Run `npm run test:labs` for [isolated engine and Labs coverage](docs/cloud-testing.md). Keep Cloud tokens and deployment tests out of untrusted pull requests.
 
