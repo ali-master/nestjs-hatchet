@@ -51,7 +51,7 @@ export class HatchetOutbox {
   async dispatch() {
     const lease = randomUUID();
     const [job] = await this.db(
-      `UPDATE hatchet_outbox SET lease=$1,attempts=attempts+1,available_at=now()+$2*interval '1 millisecond'
+      `UPDATE hatchet_outbox SET lease=$1::uuid,attempts=attempts+1,available_at=now()+$2*interval '1 millisecond'
  WHERE id=(SELECT id FROM hatchet_outbox WHERE available_at<=now() AND dead_at IS NULL AND run_id IS NULL
  ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id,workflow,input,attempts`,
       [lease, this.leaseMs],
@@ -69,7 +69,7 @@ export class HatchetOutbox {
     } catch (error) {
       await this.db(
         `UPDATE hatchet_outbox SET lease=NULL,dead_at=CASE WHEN attempts>=$3 THEN now() END,
- available_at=now()+$4*interval '1 second' WHERE id=$1 AND lease=$2 RETURNING id`,
+ available_at=now()+$4*interval '1 second' WHERE id=$1 AND lease=$2::uuid RETURNING id`,
         [
           id,
           lease,
@@ -80,7 +80,7 @@ export class HatchetOutbox {
       throw error;
     }
     const ack = await this.db(
-      'UPDATE hatchet_outbox SET run_id=$3,lease=NULL WHERE id=$1 AND lease=$2 RETURNING id',
+      'UPDATE hatchet_outbox SET run_id=$3,lease=NULL WHERE id=$1 AND lease=$2::uuid RETURNING id',
       [id, lease, runId],
     );
     if (!ack.length) throw new Error('Outbox lease expired');
@@ -119,7 +119,13 @@ export class HatchetOutbox {
 export function typeormAdapter(manager: {
   query(sql: string, params: unknown[]): Promise<Record<string, unknown>[]>;
 }): Query {
-  return (sql, params) => manager.query(sql, params);
+  return async (sql, params) => {
+    const result = await manager.query(sql, params);
+    // TypeORM's PostgreSQL driver wraps UPDATE ... RETURNING in [rows, count].
+    return Array.isArray(result[0]) && typeof result[1] === 'number'
+      ? result[0]
+      : result;
+  };
 }
 /** Bind the Prisma PostgreSQL transaction without importing the ORM. */
 export function prismaAdapter(manager: {
