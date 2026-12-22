@@ -4,16 +4,17 @@
 
 | Command | Target | What runs |
 | --- | --- | --- |
-| `npm test` | In process and loopback | Nest modules, worker failure paths, sandbox cleanup doubles, signed Fetch and Express delivery, adapter functions, durable eviction and resume with the SDK test operator |
-| `npm run test:local` | Persistent development Compose project | Offline suite plus real workers, tenant access, DAGs, retries, child runs, events, batch tasks, schedules and cron |
-| `npm run test:labs` | Disposable local Compose project | Local suite plus dynamic DAGs, durable stream round trip and disabled endpoint registration, update, event listing and deletion |
+| `npm test` | In process and loopback | Nest modules, worker failure paths, sandbox cleanup doubles, signed Fetch, Express and Fastify delivery, WebSocket and TCP producers, adapter functions, durable eviction and resume with the SDK test operator |
+| `npm run test:graphql` | Loopback, isolated GraphQL sample | Apollo on Express and Fastify, Mercurius on Fastify, mutations, queries and invalid run IDs |
+| `npm run test:local` | Persistent development Compose project | Offline suite plus real workers, task and queue metrics, tenant policies, resource lists, DAGs, retries, child runs, events, batch tasks, schedules and cron |
+| `npm run test:labs` | Disposable local Compose project | Local suite plus dynamic DAGs, durable streams, authenticated webhooks, filters, rate limits, session-only reads and disabled endpoint and sandbox provider management |
 | `npm run test:cloud` | Explicit test tenant | Live worker tests, tenant checks and selected opt-in features |
 
-The Labs command requires Docker Compose 2.24.4 or newer for `!override`. It uses a unique project, loopback ports and fresh volumes. It starts Hatchet Lite v0.125.0 because the SDK requires this version for dynamic DAGs. It enables durable streams and serverless registration through the local admin session and restarts the temporary engine to refresh tenant permissions. It removes only that project's volumes on completion. The persistent stack stays on v0.123.4.
+The Labs command requires Docker Compose 2.24.4 or newer for `!override`. It uses a unique project, loopback ports and fresh volumes. It starts Hatchet Lite v0.125.0 because the SDK requires this version for dynamic DAGs. It enables durable streams, sandbox providers and serverless registration through the local admin session and restarts the temporary engine to refresh tenant permissions. It removes only that project's volumes on completion. The admin cookie is passed to the child test process for membership and token listing. The sandbox provider is disabled and uses a random test key. No vendor workspace is started. The persistent stack stays on v0.123.4.
 
 ## Run on a disposable Cloud tenant
 
-Choose a separate tenant with permissions for workers, runs, events, schedules, cron and tenant reads. Cloud tests create real workflows and run history. The tests delete their temporary schedules and cron triggers. Executions and provider resources may incur charges.
+Choose a separate tenant with permissions for workers, runs, events, schedules, cron, metrics, logs, filters, webhooks, rate limits and tenant reads. Cloud tests create real workflows and run history. The tests delete their temporary schedules and cron triggers. Executions and provider resources may incur charges.
 
 Supply `HATCHET_CLOUD_TOKEN` via your shell or a secret store. Clear local overrides before running. The tests deliberately refuse to fall back to `HATCHET_CLIENT_TOKEN`. Set `HATCHET_CLOUD_TENANT_ID` to check the expected tenant before starting workers.
 
@@ -47,4 +48,4 @@ const output = await sandboxes.run({ provider: 'my-provider' }, async sandbox =>
 });
 ```
 
-`run` terminates the workspace after the callback, including on failure. If both execution and cleanup fail, it reports both errors. Use the exported SDK `Sandbox` class directly for persistent sessions, snapshots and reconnecting by ID. Keep untrusted input out of shell commands.
+`run` terminates the workspace after the callback, including on failure. If both execution and cleanup fail, it reports both errors. Use `sandboxes.workspaces.list()`, `create()` and `connect(id)` for persistent sessions. You own their lifetime. The SDK also supports deletion by filter, which removes matching workspaces and snapshots. Keep untrusted input out of shell commands.
