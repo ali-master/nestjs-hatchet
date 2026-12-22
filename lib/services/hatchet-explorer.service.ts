@@ -2,6 +2,7 @@ import { applyPolicies, taskMetadata, quota } from '../decorators/policies.js';
 import { HatchetExecutionContext } from '../context/execution.js';
 import { LocalEvents } from '../events.js';
 import { validated } from '../decorators/validate.js';
+import { CONNECTION } from '../decorators/inject-hatchet.decorator.js';
 import { WORKER } from '../decorators/worker.js';
 import type { Declarations } from '@hatchet-dev/typescript-sdk/edge';
 import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
@@ -49,7 +50,24 @@ export class HatchetExplorer {
   discover(client: Declarations, connectionName?: string): Entry[] {
     const entries: Entry[] = [];
     const seen = new Set<object>();
-    for (const wrapper of this.discovery.getProviders()) {
+    const providers = this.discovery.getProviders();
+    const roots = new Set<string | undefined>();
+    for (const { token, instance } of providers) {
+      if (token !== CONNECTION) continue;
+      const { name } = instance as { name?: string };
+      if (roots.has(name))
+        throw new Error(
+          'Duplicate Hatchet connection: ' + (name ?? '<default>'),
+        );
+      roots.add(name);
+    }
+    const matches = (name?: string) => {
+      // Serverless declarations can use the default scope without a client root.
+      if (name !== undefined && !roots.has(name))
+        throw new Error('Unknown Hatchet connection: ' + name);
+      return name === connectionName;
+    };
+    for (const wrapper of providers) {
       const { instance } = wrapper;
       if (
         wrapper.isAlias ||
@@ -60,7 +78,7 @@ export class HatchetExplorer {
         continue;
       seen.add(instance);
       if (instance instanceof HatchetFeature) {
-        if (instance.connection === connectionName) entries.push(instance);
+        if (matches(instance.connection)) entries.push(instance);
         continue;
       }
       const prototype = Object.getPrototypeOf(instance);
@@ -83,11 +101,13 @@ export class HatchetExplorer {
           'connection' in metadata.options ||
           metadata.kind.startsWith('standalone');
         if (
-          ((standalone
-            ? 'connection' in metadata.options
-              ? metadata.options.connection
-              : undefined
-            : workflow?.connection) ?? group?.connection) !== connectionName
+          !matches(
+            (standalone
+              ? 'connection' in metadata.options
+                ? metadata.options.connection
+                : undefined
+              : workflow?.connection) ?? group?.connection,
+          )
         )
           continue;
         const id = JSON.stringify([wrapper.id, method, connectionName]);

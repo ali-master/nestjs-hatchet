@@ -37,3 +37,25 @@ it('isolates named sync and async roots', async () => {
   expect(() => registry('b').getTask('pay')).toThrow();
   await app.close();
 });
+it.each([
+  { names: ['a', 'a'], error: 'Duplicate Hatchet connection: a' },
+  { names: ['b'], error: 'Unknown Hatchet connection: a' },
+])('fails bootstrap for $error', async ({ names, error }) => {
+  class Jobs {
+    @StandaloneTask({ name: 'pay', connection: 'a' }) pay() {}
+  }
+  const app = await Test.createTestingModule({
+    imports: names.map((name) =>
+      HatchetModule.forRoot({
+        name,
+        client: createTestClient() as HatchetClient,
+      }),
+    ),
+    providers: [Jobs],
+  }).compile();
+  try {
+    await expect(app.init()).rejects.toThrow(error);
+  } finally {
+    await app.close();
+  }
+});
