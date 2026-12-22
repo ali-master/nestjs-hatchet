@@ -127,6 +127,9 @@ export class HatchetRegistry
   /** Wait for each worker to become ready and roll back the group on startup failure. */
   private async startWorkers() {
     try {
+      if (this.assignments.size)
+        for (const quota of this.explorer.quotas.values())
+          await this.client.ratelimits.upsert(quota);
       for (const { name, readyTimeoutMs, ...options } of this.options.workers ??
         []) {
         const worker = await this.client.worker(name, {

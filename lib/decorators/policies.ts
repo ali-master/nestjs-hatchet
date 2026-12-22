@@ -99,3 +99,49 @@ export function WorkflowVersion(version: string) {
   if (!version.trim()) throw new Error('Empty version');
   return policy({ version }, true);
 }
+import {
+  RateLimitDuration,
+  type CreateRateLimitOpts,
+} from '@hatchet-dev/typescript-sdk/v1';
+const QUOTA = Symbol('hatchet.quota');
+type Limit = NonNullable<TaskOptions['rateLimits']>[number];
+/** Use a static tenant quota or a CEL expression evaluated for each input. */
+export function RateLimit(
+  opts: (
+    | { key: string; limit: number }
+    | { dynamicKey: string; limit: number | string }
+  ) & {
+    duration: RateLimitDuration | keyof typeof RateLimitDuration;
+    units?: Limit['units'];
+  },
+): MethodDecorator {
+  const duration =
+    typeof opts.duration === 'string'
+      ? RateLimitDuration[opts.duration]
+      : opts.duration;
+  if (
+    duration == null ||
+    duration < 0 ||
+    (typeof opts.limit === 'number' &&
+      (!Number.isSafeInteger(opts.limit) || opts.limit <= 0))
+  )
+    throw new Error('Invalid quota');
+  const units = opts.units ?? 1;
+  return (target, key, descriptor) => {
+    const limit: Limit =
+      'key' in opts
+        ? { staticKey: opts.key, units }
+        : { ...opts, units, duration };
+    if ('key' in opts)
+      Reflect.defineMetadata(
+        QUOTA,
+        { key: opts.key, limit: opts.limit, duration },
+        descriptor.value!,
+      );
+    policy({ rateLimits: [limit] })(target, key, descriptor);
+  };
+}
+/** Read a static quota for the owning connection only. */
+export function quota(fn: Function): CreateRateLimitOpts | undefined {
+  return Reflect.getMetadata(QUOTA, fn);
+}

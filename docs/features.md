@@ -55,3 +55,9 @@ Use server-side TTL or status keys on workflows and standalone tasks. Requires e
 Set the version registered with Hatchet. For incompatible schemas deploy two different workflow names, route new producers to the new name and drain the old runs before retiring its worker.
 
 [Sample](../sample/src/features/version.ts) · [Tests](../tests/version.spec.ts)
+
+## Rate limits
+
+Static quotas are upserted once per key on managed worker startup. Conflicting definitions within a connection fail discovery. Replace `key` with `dynamicKey: 'input.id'` for a per-input quota. Producer-only processes never modify tenant quotas.
+
+[Sample](../sample/src/features/limits.ts) · [Tests](../tests/limits.spec.ts)

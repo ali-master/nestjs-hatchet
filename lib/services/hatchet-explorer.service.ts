@@ -1,4 +1,4 @@
-import { applyPolicies, taskMetadata } from '../decorators/policies.js';
+import { applyPolicies, taskMetadata, quota } from '../decorators/policies.js';
 import { WORKER } from '../decorators/worker.js';
 import type { Declarations } from '@hatchet-dev/typescript-sdk/edge';
 import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
@@ -27,6 +27,10 @@ type Entry = { worker?: string; workflow: BaseWorkflowDeclaration<any, any> };
 /** Translate decorated Nest providers and feature registrations into SDK workflows. */
 @Injectable()
 export class HatchetExplorer {
+  readonly quotas = new Map<
+    string,
+    import('@hatchet-dev/typescript-sdk/v1').CreateRateLimitOpts
+  >();
   constructor(
     private readonly discovery: DiscoveryService,
     private readonly scanner: MetadataScanner,
@@ -73,6 +77,17 @@ export class HatchetExplorer {
             : workflow?.connection) ?? group?.connection) !== connectionName
         )
           continue;
+        const rate = quota(prototype[method]);
+        if (rate) {
+          const existing = this.quotas.get(rate.key);
+          if (
+            existing &&
+            (existing.limit !== rate.limit ||
+              existing.duration !== rate.duration)
+          )
+            throw new Error('Conflicting quota ' + rate.key);
+          this.quotas.set(rate.key, rate);
+        }
         const fn = this.wrap(wrapper, method);
         switch (metadata.kind) {
           case 'standalone': {
