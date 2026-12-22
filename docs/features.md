@@ -151,3 +151,9 @@ Import the optional `/outbox` entry point. Apply `outboxSchema` once through a m
 Pass the EntityManager supplied by dataSource.transaction. Use the same adapter with a non-transactional client for the relay. Apply the PostgreSQL migration before starting it.
 
 [Sample](../sample/src/features/outbox-typeorm.ts) · [Tests](../tests/outbox-typeorm.spec.ts)
+
+## Prisma outbox adapter
+
+Pass the transaction client supplied by prisma.$transaction. SQL templates are constant in the relay and values always travel as separate parameters. Use the same adapter with a non-transactional client for the relay. Apply the PostgreSQL migration before starting it.
+
+[Sample](../sample/src/features/outbox-prisma.ts) · [Tests](../tests/outbox-prisma.spec.ts)

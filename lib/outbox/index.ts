@@ -121,3 +121,10 @@ export function typeormAdapter(manager: {
 }): Query {
   return (sql, params) => manager.query(sql, params);
 }
+/** Bind the Prisma PostgreSQL transaction without importing the ORM. */
+export function prismaAdapter(manager: {
+  $queryRawUnsafe<T>(sql: string, ...params: unknown[]): Promise<T>;
+}): Query {
+  return (sql, params) =>
+    manager.$queryRawUnsafe<Record<string, unknown>[]>(sql, ...params);
+}
