@@ -67,3 +67,9 @@ Static quotas are upserted once per key on managed worker startup. Conflicting d
 An `@OnEvent` method is a standalone task. Add `@StandaloneTask` to override its name. For multiple events or mixed triggers supply `on` directly instead of stacking trigger decorators.
 
 [Sample](../sample/src/features/event.ts) · [Tests](../tests/event.spec.ts)
+
+## Recurring work
+
+`@Cron` and `@Every` use the workflow's native `on.cron` registration. Replicas register the same deterministic definition without a local timer or extra cron create calls. Deploy the changed declaration consistently across replicas. Use a five-field expression and an engine supporting `CRON_TZ` for IANA zones. `Every` accepts wall-clock intervals dividing an hour or day. For separately created cron IDs use `resources.triggers.updateCron(id, {enabled:false})` and pass true to resume.
+
+[Sample](../sample/src/features/schedules.ts) · [Tests](../tests/schedules.spec.ts)

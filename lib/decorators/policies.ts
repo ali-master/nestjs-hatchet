@@ -163,3 +163,26 @@ export function OnEvent(event: string) {
   if (!event.trim()) throw new Error('Empty event');
   return trigger({ event });
 }
+/** Register a recurring trigger with the workflow definition on the engine. */
+export function Cron(
+  expression: string,
+  { timezone }: { timezone?: string } = {},
+) {
+  if (timezone) new Intl.DateTimeFormat('en', { timeZone: timezone });
+  if (expression.trim().split(/\s+/).length !== 5)
+    throw new Error('Expected five cron fields');
+  return trigger({
+    cron: (timezone ? 'CRON_TZ=' + timezone + ' ' : '') + expression.trim(),
+  });
+}
+/** Map regular wall-clock intervals to an exact cron expression. */
+export function Every(interval: string) {
+  const match = /^([1-9]\d*)(m|h)$/.exec(interval);
+  if (!match) throw new Error('Use whole minutes or hours');
+  const n = Number(match[1]),
+    minutes = match[2] === 'm',
+    period = minutes ? 60 : 24;
+  if (period % n) throw new Error('Interval must divide an hour or day');
+  const field = n === period ? '0' : '*/' + n;
+  return Cron(minutes ? field + ' * * * *' : '0 ' + field + ' * * *');
+}
