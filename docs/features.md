@@ -163,3 +163,9 @@ Pass the transaction client supplied by prisma.$transaction. SQL templates are c
 Use the SQL EntityManager inside em.transactional so execute uses the active transaction. The adapter translates positional placeholders for the internal outbox SQL only. Use the same adapter with a non-transactional client for the relay. Apply the PostgreSQL migration before starting it.
 
 [Sample](../sample/src/features/outbox-mikroorm.ts) · [Tests](../tests/outbox-mikroorm.spec.ts)
+
+## Mock clients and fake time
+
+Import `HatchetTestingModule.forRoot({mock:true})` instead of the real root in a Nest test. `mockWorkflow` and `mockTask` stub producer runs. Use `runTask` for a real handler. Await or observe the mock result after advancing each retry delay. Register `expect.extend(hatchetMatchers)` in Jest or Vitest setup. Custom matcher type declarations can be added to your runner's assertion interface.
+
+[Sample](../sample/src/features/mock.ts) · [Tests](../tests/mock.spec.ts)
