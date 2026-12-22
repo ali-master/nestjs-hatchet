@@ -161,7 +161,8 @@
     }
   },
   "dependencies": {
-    "@opentelemetry/api": "^1.9.1"
+    "@opentelemetry/api": "^1.9.1",
+    "@viz-js/viz": "^3.32.0"
   },
   "bin": {
     "nestjs-hatchet": "dist/cli/main.js"

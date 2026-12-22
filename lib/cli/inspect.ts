@@ -42,3 +42,4 @@ export async function inspect({ providers, workers, connection }: Inspection) {
     await app.close();
   }
 }
+export { renderGraph } from './graph.js';

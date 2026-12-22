@@ -1,10 +1,11 @@
 #!/usr/bin/env node
+import { renderGraph } from './graph.js';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { inspect } from './inspect.js';
 /** Inspect an explicit producer-safe entry without reading credentials. */
-async function main([command, entry]: string[]) {
+async function main([command, entry, format]: string[]) {
   if (command === 'doctor') {
     const require = createRequire(import.meta.url);
     const versions = [
@@ -15,13 +16,14 @@ async function main([command, entry]: string[]) {
     console.log(['Node ' + process.version, ...versions].join('\n'));
     if (!entry) return;
   }
-  if (!['doctor', 'list', 'validate'].includes(command) || !entry)
+  if (!['doctor', 'list', 'validate', 'graph'].includes(command) || !entry)
     throw Error(
-      'Usage: nestjs-hatchet doctor [entry.js] | list|validate entry.js',
+      'Usage: nestjs-hatchet doctor [entry.js] | list|validate|graph entry.js [mermaid|json|svg|html]',
     );
   const flows = await inspect(
     (await import(pathToFileURL(resolve(entry)).href)).default,
   );
+  if (command === 'graph') return console.log(await renderGraph(flows, format));
   console.log(
     command === 'list'
       ? flows

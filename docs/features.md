@@ -193,3 +193,9 @@ Enable Nest snapshots in development. The serialized Nest graph exposes `hatchet
 Run `npm run build && npx tsc -p sample/tsconfig.json`, then `node dist/cli/main.js list sample/dist/features/inspect.js`. In an installed consumer use `npx nestjs-hatchet doctor`, `list` or `validate` with a compiled entry. Doctor checks dependency resolution and optionally validates the entry. Supply only trusted, side-effect-free providers and their dependencies. Nest executes their constructors and lifecycle hooks. The inspector disables worker startup and does not probe a tenant.
 
 [Sample](../sample/src/features/inspect.ts) · [Tests](../tests/inspect.spec.ts)
+
+## Workflow visualizer
+
+After compiling the inspection example run `node dist/cli/main.js graph sample/dist/features/inspect.js html > workflows.html`. Open it locally to search and zoom. Other formats are `mermaid`, `json` and `svg`. Graphs show static step dependencies. Dynamic runtime fan-out cannot be inferred. JSON also indicates success and failure hooks.
+
+[Sample](../sample/src/features/graph.ts) · [Tests](../tests/graph.spec.ts)
