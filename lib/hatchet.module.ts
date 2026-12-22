@@ -13,6 +13,7 @@ import {
 import type { HatchetModuleOptions } from './interfaces/hatchet-module-options.interface.js';
 import { HatchetEndpoints } from './services/hatchet-endpoints.service.js';
 import { HatchetExplorer } from './services/hatchet-explorer.service.js';
+import { HatchetResources } from './services/hatchet-resources.service.js';
 import { HatchetRegistry } from './services/hatchet-registry.service.js';
 
 /** Connect Nest providers to Hatchet and manage workers for the application. */
@@ -32,9 +33,10 @@ import { HatchetRegistry } from './services/hatchet-registry.service.js';
     },
     HatchetExplorer,
     HatchetEndpoints,
+    HatchetResources,
     HatchetRegistry,
   ],
-  exports: [HatchetClient, HatchetRegistry, HatchetEndpoints],
+  exports: [HatchetClient, HatchetRegistry, HatchetEndpoints, HatchetResources],
 })
 export class HatchetModule extends ConfigurableModuleClass {
   /** Export a factory-built workflow for injection via @InjectWorkflow(). */
