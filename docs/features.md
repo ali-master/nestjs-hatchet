@@ -25,3 +25,9 @@ Use `@Worker(name, connection?)` on a provider to select a configured worker. Me
 Stack policies on tasks in either order. Duplicate options fail at discovery. Use backoff for transient failures and make external writes idempotent.
 
 [Sample](../sample/src/features/retry.ts) · [Tests](../tests/retry.spec.ts)
+
+## Timeout
+
+Bound execution and queue wait separately using SDK durations.
+
+[Sample](../sample/src/features/timeout.ts) · [Tests](../tests/timeout.spec.ts)

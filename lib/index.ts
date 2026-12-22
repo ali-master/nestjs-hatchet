@@ -49,3 +49,4 @@ export {
 } from './references.js';
 export { Worker, WorkerRef, InjectWorker } from './decorators/worker.js';
 export { Retry } from './decorators/policies.js';
+export { Timeout } from './decorators/policies.js';

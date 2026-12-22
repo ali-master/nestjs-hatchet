@@ -68,3 +68,12 @@ export function Retry(
     throw new Error('Invalid retries');
   return policy({ retries, ...(backoff && { backoff }) });
 }
+/** Bound execution and queue wait separately using SDK durations. */
+export const Timeout = (
+  executionTimeout: NonNullable<TaskOptions['executionTimeout']>,
+  scheduleTimeout?: TaskOptions['scheduleTimeout'],
+): MethodDecorator =>
+  policy({
+    executionTimeout,
+    ...(scheduleTimeout !== undefined && { scheduleTimeout }),
+  });
