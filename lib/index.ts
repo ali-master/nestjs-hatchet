@@ -66,3 +66,4 @@ export { HatchetLogger } from './logger.js';
 export * from './filter.js';
 export { HatchetMetrics } from './metrics.js';
 export * from './tracing.js';
+export * from './scaling.js';

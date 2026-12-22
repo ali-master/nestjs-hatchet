@@ -175,3 +175,9 @@ Import `HatchetTestingModule.forRoot({mock:true})` instead of the real root in a
 Install `@nestjs/swagger` matching your Nest major. Import `ApiHatchetRun` from `/swagger` and return `{runId}` with HTTP 202. This decorator only describes a route. Register guards, validation and error filters separately.
 
 [Sample](../sample/src/features/swagger.ts) · [Tests](../tests/swagger.spec.ts)
+
+## Worker autoscaling
+
+Register a single `HatchetAutoscaler` via useFactory in an elected controller. Supply load for the target worker group and a scale callback to your orchestrator. Each tick targets ceil((running + queued) / slots) within min and max. Underload must persist across the downscale delay. Avoid tenant-wide demand for unrelated worker pools. Set a metric window covering the oldest queued work and use graceful termination in the deployment.
+
+[Sample](../sample/src/features/scaling.ts) · [Tests](../tests/scaling.spec.ts)
