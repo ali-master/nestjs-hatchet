@@ -40,16 +40,16 @@ it('routes typed references without local workers', async () => {
   }).compile();
   const api = app.get(Api);
   await api.task.run({ id: 1 });
-  await api.dag.runNoWait({ order: 'abc' });
+  const ref = await api.dag.runNoWait({ order: 'abc' });
+  expectTypeOf<typeof ref.result>().returns.resolves.toEqualTypeOf<{
+    charge: { order: string };
+  }>();
   expect(client.run).toHaveBeenCalledWith('pay', { id: 1 }, undefined);
   expect(client.runNoWait).toHaveBeenCalledWith(
     'dag',
     { order: 'abc' },
     undefined,
   );
-  if (false) {
-    // @ts-expect-error IDs must be numeric
-    await api.task.run({ id: 'oops' });
-  }
+  expectTypeOf(api.task.run).parameter(0).toEqualTypeOf<{ id: number }>();
   await app.close();
 });

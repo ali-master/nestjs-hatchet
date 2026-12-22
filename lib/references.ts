@@ -33,6 +33,10 @@ type Signature<T> = T extends { types: infer S }
             },
           ]
         : never;
+declare const client: HatchetClient;
+type PendingRun<O extends OutputType> = ReturnType<
+  typeof client.runNoWait<InputType, O>
+>;
 /** Preserve the SDK input and result types at the injection site. */
 export type WorkflowRef<T> =
   Signature<T> extends [infer I, infer O]
@@ -41,7 +45,7 @@ export type WorkflowRef<T> =
         runNoWait(
           input: I,
           opts?: RunOpts,
-        ): ReturnType<HatchetClient['runNoWait']>;
+        ): PendingRun<O extends OutputType ? O : OutputType>;
       }
     : never;
 export type TaskRef<T extends Method> = WorkflowRef<T>;
