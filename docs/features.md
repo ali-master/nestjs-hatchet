@@ -61,3 +61,9 @@ Set the version registered with Hatchet. For incompatible schemas deploy two dif
 Static quotas are upserted once per key on managed worker startup. Conflicting definitions within a connection fail discovery. Replace `key` with `dynamicKey: 'input.id'` for a per-input quota. Producer-only processes never modify tenant quotas.
 
 [Sample](../sample/src/features/limits.ts) · [Tests](../tests/limits.spec.ts)
+
+## Event triggers
+
+An `@OnEvent` method is a standalone task. Add `@StandaloneTask` to override its name. For multiple events or mixed triggers supply `on` directly instead of stacking trigger decorators.
+
+[Sample](../sample/src/features/event.ts) · [Tests](../tests/event.spec.ts)

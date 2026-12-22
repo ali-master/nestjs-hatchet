@@ -55,3 +55,4 @@ export { RequiresWorkerLabels } from './decorators/policies.js';
 export { Idempotent } from './decorators/policies.js';
 export { WorkflowVersion } from './decorators/policies.js';
 export { RateLimit } from './decorators/policies.js';
+export { OnEvent } from './decorators/policies.js';

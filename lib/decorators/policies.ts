@@ -47,7 +47,11 @@ export function taskMetadata(
   fn: Function,
   method: string,
 ): TaskMetadata | undefined {
-  const role: TaskMetadata | undefined = Reflect.getMetadata(HATCHET_TASK, fn);
+  const role: TaskMetadata | undefined =
+    Reflect.getMetadata(HATCHET_TASK, fn) ??
+    (Reflect.getMetadata(TRIGGER, fn)
+      ? { kind: 'standalone', options: { name: method } }
+      : undefined);
   if (!role) return;
   return {
     ...role,
@@ -144,4 +148,18 @@ export function RateLimit(
 /** Read a static quota for the owning connection only. */
 export function quota(fn: Function): CreateRateLimitOpts | undefined {
   return Reflect.getMetadata(QUOTA, fn);
+}
+const TRIGGER = Symbol('hatchet.trigger');
+/** Attach a server trigger, defaulting standalone names to the method name. */
+function trigger(on: { event?: string; cron?: string }): MethodDecorator {
+  return (_target, _key, descriptor) => {
+    const fn = descriptor.value!;
+    Reflect.defineMetadata(TRIGGER, true, fn);
+    policy({ on }, true)(_target, _key, descriptor);
+  };
+}
+/** Trigger a standalone task from an event key. */
+export function OnEvent(event: string) {
+  if (!event.trim()) throw new Error('Empty event');
+  return trigger({ event });
 }
