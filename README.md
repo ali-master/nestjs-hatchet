@@ -149,7 +149,7 @@ Both stacks have separate data and credentials. If you already ran the original 
 
 ## Add task policies
 
-The features below are available in this checkout. Check the [release notes](https://github.com/ali-master/nestjs-hatchet/releases) before using them with a published version.
+Task policies and typed references are available from [v0.3.0](https://github.com/ali-master/nestjs-hatchet/releases/tag/v0.3.0).
 
 Register the provider in a module with a managed worker. This task shares a tenant quota, retries transient failures and bounds both execution and queue time.
 
