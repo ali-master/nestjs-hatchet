@@ -8,6 +8,7 @@ import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
 import { Injectable } from '@nestjs/common';
 import {
   ContextIdFactory,
+  SerializedGraph,
   DiscoveryService,
   ExternalContextCreator,
   MetadataScanner,
@@ -35,7 +36,9 @@ export class HatchetExplorer {
     import('@hatchet-dev/typescript-sdk/v1').CreateRateLimitOpts
   >();
   readonly events = new LocalEvents();
+  private readonly inspected = new Set<string>();
   constructor(
+    private readonly graph: SerializedGraph,
     private readonly execution: HatchetExecutionContext,
     private readonly discovery: DiscoveryService,
     private readonly scanner: MetadataScanner,
@@ -87,6 +90,27 @@ export class HatchetExplorer {
             : workflow?.connection) ?? group?.connection) !== connectionName
         )
           continue;
+        const id = JSON.stringify([wrapper.id, method, connectionName]);
+        if (!this.inspected.has(id) && this.graph.getNodeById(wrapper.id)) {
+          const key =
+            ('name' in metadata.options && metadata.options.name) || method;
+          this.graph.insertEntrypoint(
+            {
+              type: 'hatchet',
+              methodName: method,
+              className: prototype.constructor.name,
+              classNodeId: wrapper.id,
+              metadata: {
+                key,
+                workflow: standalone ? key : workflow?.name,
+                kind: metadata.kind,
+                connection: connectionName,
+              },
+            },
+            wrapper.id,
+          );
+          this.inspected.add(id);
+        }
         const rate = quota(prototype[method]);
         if (rate) {
           const existing = this.quotas.get(rate.key);

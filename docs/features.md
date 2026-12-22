@@ -181,3 +181,9 @@ Install `@nestjs/swagger` matching your Nest major. Import `ApiHatchetRun` from 
 Register a single `HatchetAutoscaler` via useFactory in an elected controller. Supply load for the target worker group and a scale callback to your orchestrator. Each tick targets ceil((running + queued) / slots) within min and max. Underload must persist across the downscale delay. Avoid tenant-wide demand for unrelated worker pools. Set a metric window covering the oldest queued work and use graceful termination in the deployment.
 
 [Sample](../sample/src/features/scaling.ts) · [Tests](../tests/scaling.spec.ts)
+
+## Nest Devtools
+
+Enable Nest snapshots in development. The serialized Nest graph exposes `hatchet` entrypoints with method, workflow, connection and role. Inspect the graph offline or load it into the Nest Devtools graph viewer. Never expose a development inspector to untrusted clients.
+
+[Sample](../sample/src/features/devtools.ts) · [Tests](../tests/devtools.spec.ts)
