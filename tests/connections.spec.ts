@@ -56,6 +56,9 @@ it.each([
   try {
     await expect(app.init()).rejects.toThrow(error);
   } finally {
-    await app.close();
+    // Nest 11 awaits the rejected initialization promise again during close.
+    await app
+      .close()
+      .catch((cause) => expect(cause).toMatchObject({ message: error }));
   }
 });
