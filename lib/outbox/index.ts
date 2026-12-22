@@ -128,3 +128,20 @@ export function prismaAdapter(manager: {
   return (sql, params) =>
     manager.$queryRawUnsafe<Record<string, unknown>[]>(sql, ...params);
 }
+/** Bind the MikroORM PostgreSQL transaction without importing the ORM. */
+export function mikroOrmAdapter(manager: {
+  execute(
+    sql: string,
+    params: unknown[],
+    method: 'all',
+  ): Promise<Record<string, unknown>[]>;
+}): Query {
+  return (sql, params) => {
+    const ordered: unknown[] = [];
+    const statement = sql.replace(/\$(\d+)/g, (_, n) => {
+      ordered.push(params[Number(n) - 1]);
+      return '?';
+    });
+    return manager.execute(statement, ordered, 'all');
+  };
+}
