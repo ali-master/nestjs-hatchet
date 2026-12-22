@@ -187,3 +187,9 @@ Register a single `HatchetAutoscaler` via useFactory in an elected controller. S
 Enable Nest snapshots in development. The serialized Nest graph exposes `hatchet` entrypoints with method, workflow, connection and role. Inspect the graph offline or load it into the Nest Devtools graph viewer. Never expose a development inspector to untrusted clients.
 
 [Sample](../sample/src/features/devtools.ts) · [Tests](../tests/devtools.spec.ts)
+
+## Inspection CLI
+
+Run `npm run build && npx tsc -p sample/tsconfig.json`, then `node dist/cli/main.js list sample/dist/features/inspect.js`. In an installed consumer use `npx nestjs-hatchet doctor`, `list` or `validate` with a compiled entry. Doctor checks dependency resolution and optionally validates the entry. Supply only trusted, side-effect-free providers and their dependencies. Nest executes their constructors and lifecycle hooks. The inspector disables worker startup and does not probe a tenant.
+
+[Sample](../sample/src/features/inspect.ts) · [Tests](../tests/inspect.spec.ts)

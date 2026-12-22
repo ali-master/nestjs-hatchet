@@ -107,6 +107,25 @@ export class HatchetRegistry
     return workflow;
   }
 
+  /** Describe local declarations without serializing inputs, credentials or handlers. */
+  describe() {
+    return [...this.workflows].map(([name, { definition: d }]) => ({
+      name,
+      connection: this.connection.name,
+      version: d.version,
+      worker: [...this.assignments].find(([, items]) =>
+        items.some((item) => item.name === name),
+      )?.[0],
+      steps: [...d._tasks, ...d._durableTasks].map((step) => ({
+        name: step.name ?? name,
+        durable: d._durableTasks.some((t) => t.name === step.name),
+        parents: (step.parents ?? []).map((parent) => parent.name ?? name),
+      })),
+      onSuccess: !!d.onSuccess,
+      onFailure: !!d.onFailure,
+    }));
+  }
+
   /** Resolve a standalone task for composition into a dynamic DAG. */
   getTask<I extends InputType = InputType, O extends OutputType = OutputType>(
     name: string,

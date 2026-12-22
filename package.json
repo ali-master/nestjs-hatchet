@@ -60,6 +60,11 @@
       "types": "./dist/swagger.d.ts",
       "import": "./dist/swagger.js",
       "default": "./dist/swagger.js"
+    },
+    "./inspector": {
+      "types": "./dist/cli/inspect.d.ts",
+      "import": "./dist/cli/inspect.js",
+      "default": "./dist/cli/inspect.js"
     }
   },
   "files": [
@@ -157,5 +162,8 @@
   },
   "dependencies": {
     "@opentelemetry/api": "^1.9.1"
+  },
+  "bin": {
+    "nestjs-hatchet": "dist/cli/main.js"
   }
 }
