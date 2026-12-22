@@ -1,0 +1,4 @@
+interface:
+  display_name: "NestJS Hatchet Workflows"
+  short_description: "Build decorated Hatchet workflows and worker policies"
+  default_prompt: "Use $nestjs-hatchet-workflows to implement a two-step workflow with a retry policy and a managed worker."
