@@ -77,3 +77,7 @@ export const Timeout = (
     executionTimeout,
     ...(scheduleTimeout !== undefined && { scheduleTimeout }),
   });
+/** Limit parallel runs per CEL key across workers. */
+export const Concurrency = (
+  concurrency: NonNullable<TaskOptions['concurrency']>,
+) => policy({ concurrency });

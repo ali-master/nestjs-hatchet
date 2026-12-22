@@ -31,3 +31,9 @@ Stack policies on tasks in either order. Duplicate options fail at discovery. Us
 Bound execution and queue wait separately using SDK durations.
 
 [Sample](../sample/src/features/timeout.ts) · [Tests](../tests/timeout.spec.ts)
+
+## Concurrency
+
+Limit parallel runs per CEL key across workers. Can also decorate a workflow class.
+
+[Sample](../sample/src/features/concurrency.ts) · [Tests](../tests/concurrency.spec.ts)
