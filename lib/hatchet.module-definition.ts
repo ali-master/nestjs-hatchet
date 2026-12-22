@@ -6,6 +6,7 @@ import type { HatchetModuleOptions } from './interfaces/hatchet-module-options.i
 import { HATCHET_MODULE_OPTIONS } from './hatchet.constants.js';
 
 import { HatchetStreams } from './services/streams.js';
+import { HatchetHealthIndicator } from './services/health.js';
 import { HatchetClient } from '@hatchet-dev/typescript-sdk/v1';
 import {
   CONNECTION,
@@ -24,6 +25,7 @@ type Structure = {
   name?: string;
 };
 const services = [
+  HatchetHealthIndicator,
   HatchetStreams,
   HatchetClient,
   HatchetRegistry,

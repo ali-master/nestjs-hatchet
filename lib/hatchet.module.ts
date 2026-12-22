@@ -1,5 +1,6 @@
 import { HatchetExecutionContext } from './context/execution.js';
 import { HatchetStreams } from './services/streams.js';
+import { HatchetHealthIndicator } from './services/health.js';
 import { HatchetClient } from '@hatchet-dev/typescript-sdk/v1';
 import { Module, type DynamicModule } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
@@ -24,6 +25,7 @@ import { resolveHatchetConfig } from './utils/hatchet-config.js';
   imports: [DiscoveryModule],
   exports: [HatchetExecutionContext],
   providers: [
+    HatchetHealthIndicator,
     HatchetStreams,
     HatchetExecutionContext,
     {

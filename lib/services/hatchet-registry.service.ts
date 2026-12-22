@@ -32,6 +32,18 @@ export class HatchetRegistry
   private readonly assignments = new Map<string, Declaration[]>();
   private readonly workers = new Map<string, Worker>();
   private readonly stopped = new Set<string>();
+  private readonly ready = new Set<string>();
+  /** Report local readiness without starting the worker. */
+  workerState(name: string) {
+    if (!this.assignments.has(name)) return 'unknown';
+    if (this.stopped.has(name)) return 'stopped';
+    if (this.shutdown) return 'draining';
+    return this.ready.has(name)
+      ? 'ready'
+      : this.workers.has(name)
+        ? 'starting'
+        : 'idle';
+  }
   private startup?: Promise<void>;
   private shutdown?: Promise<void>;
 
@@ -146,6 +158,7 @@ export class HatchetRegistry
           .waitUntilReady(readyTimeoutMs)
           .then(() => undefined);
         await Promise.race([exit, ready]);
+        this.ready.add(name);
         await this.explorer.events.emit({
           kind: 'worker.ready',
           connection: this.connection.name,
@@ -195,6 +208,7 @@ export class HatchetRegistry
         await this.explorer.events.emit({ ...info, kind: 'worker.draining' });
         try {
           await worker.stop();
+          this.stopped.add(name);
           await this.explorer.events.emit({ ...info, kind: 'worker.shutdown' });
         } catch (error) {
           await this.explorer.events.emit({

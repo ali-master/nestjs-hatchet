@@ -103,3 +103,9 @@ Install `class-transformer` and `class-validator`. Nest pipes already receive th
 Authorize each run or topic before opening the stream. `observe(runId)` exposes transient output. `topic(name,{cursor})` delivers durable bytes. Use `sse` for UTF-8 data with the last event ID. GraphQL resolvers can return `streams.subscription(id, fieldName)` as an async iterable. Cancelling an RxJS subscription requests iterator return and aborts durable subscriptions.
 
 [Sample](../sample/src/features/streaming.ts) · [Tests](../tests/streaming.spec.ts)
+
+## Terminus health probes
+
+Import `TerminusModule` in the HTTP application. Liveness stays up while the process responds. `checkConnection` probes worker list access. `checkWorker` requires a ready, unpaused local worker. Remote probes default to three seconds. Configure SDK request timeouts too. Use `registry.workerState(name)` to inspect local startup and drain.
+
+[Sample](../sample/src/features/health.ts) · [Tests](../tests/health.spec.ts)
