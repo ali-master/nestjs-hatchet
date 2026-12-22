@@ -121,3 +121,9 @@ Register `HatchetLogger` as a provider or use a factory with a Pino or Winston l
 Register the filter on HTTP controllers. SDK idempotency collisions become 409. Wrap other SDK failures explicitly in `HatchetRequestError` for a redacted 502. Task failures still propagate to Hatchet for retry.
 
 [Sample](../sample/src/features/exceptions.ts) · [Tests](../tests/exceptions.spec.ts)
+
+## Prometheus
+
+Install `prom-client` and register the factory in one Nest module. Export your registry on an authenticated metrics route. Labels exclude user and run IDs. `client.metrics.scrapePrometheusMetrics()` separately provides tenant-level data.
+
+[Sample](../sample/src/features/metrics.ts) · [Tests](../tests/metrics.spec.ts)

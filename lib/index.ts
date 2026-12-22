@@ -64,3 +64,4 @@ export * from './services/streams.js';
 export * from './services/health.js';
 export { HatchetLogger } from './logger.js';
 export * from './filter.js';
+export { HatchetMetrics } from './metrics.js';
