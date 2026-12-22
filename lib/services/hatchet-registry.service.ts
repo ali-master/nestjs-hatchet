@@ -15,6 +15,7 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
+import { CONNECTION } from '../decorators/inject-hatchet.decorator.js';
 import { HATCHET_MODULE_OPTIONS } from '../hatchet.constants.js';
 import type { HatchetModuleOptions } from '../interfaces/hatchet-module-options.interface.js';
 import { HatchetExplorer } from './hatchet-explorer.service.js';
@@ -39,6 +40,7 @@ export class HatchetRegistry
     private readonly options: HatchetModuleOptions,
     private readonly client: HatchetClient,
     private readonly explorer: HatchetExplorer,
+    @Inject(CONNECTION) readonly connection: { name?: string } = {},
   ) {}
 
   /** Validate names and worker assignments before opening worker connections. */
@@ -56,7 +58,10 @@ export class HatchetRegistry
       for (const workflow of workflows ?? [])
         this.add(normalizeWorkflow(workflow), name);
     }
-    for (const { workflow, worker } of this.explorer.discover(this.client)) {
+    for (const { workflow, worker } of this.explorer.discover(
+      this.client,
+      this.connection.name,
+    )) {
       if (worker === undefined && workers.length > 1)
         throw new Error(`Specify a worker for "${workflow.name}"`);
       this.add(workflow, worker ?? workers[0]?.name);

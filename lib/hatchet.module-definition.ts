@@ -5,7 +5,22 @@ import {
 import type { HatchetModuleOptions } from './interfaces/hatchet-module-options.interface.js';
 import { HATCHET_MODULE_OPTIONS } from './hatchet.constants.js';
 
-type Structure = { isGlobal?: boolean };
+import { HatchetClient } from '@hatchet-dev/typescript-sdk/v1';
+import {
+  CONNECTION,
+  connectionToken,
+} from './decorators/inject-hatchet.decorator.js';
+import { HatchetRegistry } from './services/hatchet-registry.service.js';
+import { HatchetResources } from './services/hatchet-resources.service.js';
+import { HatchetEndpoints } from './services/hatchet-endpoints.service.js';
+
+type Structure = { isGlobal?: boolean; name?: string };
+const services = [
+  HatchetClient,
+  HatchetRegistry,
+  HatchetResources,
+  HatchetEndpoints,
+];
 
 /** Configure the client, worker assignments and Nest module visibility. */
 export type HatchetModuleRootOptions = HatchetModuleOptions & Structure;
@@ -25,8 +40,23 @@ export const { ConfigurableModuleClass } =
   })
     .setClassMethodName('forRoot')
     .setFactoryMethodName('createHatchetOptions')
-    .setExtras<Structure>({ isGlobal: false }, (definition, { isGlobal }) => ({
-      ...definition,
-      global: isGlobal,
-    }))
+    .setExtras<Structure>(
+      { isGlobal: false, name: undefined },
+      (definition, { isGlobal, name }) => ({
+        ...definition,
+        providers: [
+          ...(definition.providers ?? []),
+          { provide: CONNECTION, useValue: { name } },
+          ...(name !== undefined
+            ? services.map((useExisting) => ({
+                provide: connectionToken(useExisting, name),
+                useExisting,
+              }))
+            : []),
+        ],
+        exports: services.map((type) => connectionToken(type, name)),
+
+        global: isGlobal,
+      }),
+    )
     .build();

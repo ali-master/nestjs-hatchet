@@ -42,7 +42,6 @@ import { resolveHatchetConfig } from './utils/hatchet-config.js';
     HatchetResources,
     HatchetRegistry,
   ],
-  exports: [HatchetClient, HatchetRegistry, HatchetEndpoints, HatchetResources],
 })
 export class HatchetModule extends ConfigurableModuleClass {
   /** Export a factory-built workflow for injection via @InjectWorkflow(). */

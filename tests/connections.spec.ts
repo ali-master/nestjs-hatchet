@@ -1,0 +1,39 @@
+import { Test } from '@nestjs/testing';
+import {
+  HatchetModule,
+  HatchetRegistry,
+  connectionToken,
+  InjectHatchet,
+  HatchetClient,
+  StandaloneTask,
+} from '../lib/index.js';
+import { createTestClient } from '../lib/testing/index.js';
+it('isolates named sync and async roots', async () => {
+  class Tasks {
+    constructor(
+      @InjectHatchet('a') readonly a: HatchetClient,
+      @InjectHatchet('b') readonly b: HatchetClient,
+    ) {}
+    @StandaloneTask({ name: 'pay', connection: 'a' }) pay() {}
+  }
+  const a = createTestClient() as HatchetClient,
+    b = createTestClient() as HatchetClient;
+  const app = await Test.createTestingModule({
+    imports: [
+      HatchetModule.forRoot({ name: 'a', client: a }),
+      HatchetModule.forRootAsync({
+        name: 'b',
+        useFactory: () => ({ client: b }),
+      }),
+    ],
+    providers: [Tasks],
+  }).compile();
+  await app.init();
+  expect(app.get(Tasks).a).toBe(a);
+  expect(app.get(Tasks).b).toBe(b);
+  const registry = (name: string) =>
+    app.get<HatchetRegistry>(connectionToken(HatchetRegistry, name));
+  expect(registry('a').getTask('pay').name).toBe('pay');
+  expect(() => registry('b').getTask('pay')).toThrow();
+  await app.close();
+});

@@ -16,19 +16,25 @@ export interface HatchetFeatureOptions
     Pick<FactoryProvider<Declaration>, 'inject' | 'useFactory'> {
   name: string;
   worker?: string;
+  connection?: string;
 }
 
 /** Return the Nest provider token for a workflow exported by forFeature(). */
-export const getWorkflowToken = (name: string) => `HatchetWorkflow:${name}`;
+export const getWorkflowToken = (name: string, connection?: string) =>
+  connection === undefined
+    ? `HatchetWorkflow:${name}`
+    : `HatchetNamedWorkflow:${JSON.stringify([connection, name])}`;
 
 /** Inject a native workflow by its registered feature name. */
-export const InjectWorkflow = (name: string) => Inject(getWorkflowToken(name));
+export const InjectWorkflow = (name: string, connection?: string) =>
+  Inject(getWorkflowToken(name, connection));
 
 /** Pair a feature declaration with its worker assignment for discovery. */
 export class HatchetFeature {
   constructor(
     readonly workflow: Declaration,
     readonly worker?: string,
+    readonly connection?: string,
   ) {}
 }
 
@@ -39,11 +45,12 @@ export class HatchetFeatureModule {
   static register({
     name,
     worker,
+    connection,
     imports,
     inject,
     useFactory,
   }: HatchetFeatureOptions): DynamicModule {
-    const token = getWorkflowToken(name);
+    const token = getWorkflowToken(name, connection);
     return {
       module: HatchetFeatureModule,
       imports,
@@ -57,7 +64,7 @@ export class HatchetFeatureModule {
               throw new Error(
                 `Expected workflow "${name}", received "${workflow.name}"`,
               );
-            return new HatchetFeature(workflow, worker);
+            return new HatchetFeature(workflow, worker, connection);
           },
         },
       ],

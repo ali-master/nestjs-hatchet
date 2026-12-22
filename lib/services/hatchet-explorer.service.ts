@@ -33,7 +33,7 @@ export class HatchetExplorer {
   ) {}
 
   /** Collect each provider once, skipping duplicate aliases. */
-  discover(client: Declarations): Entry[] {
+  discover(client: Declarations, connectionName?: string): Entry[] {
     const entries: Entry[] = [];
     const seen = new Set<object>();
     for (const wrapper of this.discovery.getProviders()) {
@@ -47,7 +47,7 @@ export class HatchetExplorer {
         continue;
       seen.add(instance);
       if (instance instanceof HatchetFeature) {
-        entries.push(instance);
+        if (instance.connection === connectionName) entries.push(instance);
         continue;
       }
       const prototype = Object.getPrototypeOf(instance);
@@ -63,10 +63,25 @@ export class HatchetExplorer {
           prototype[method],
         );
         if (!metadata) continue;
+        const standalone =
+          'connection' in metadata.options ||
+          metadata.kind.startsWith('standalone');
+        if (
+          (standalone
+            ? 'connection' in metadata.options
+              ? metadata.options.connection
+              : undefined
+            : workflow?.connection) !== connectionName
+        )
+          continue;
         const fn = this.wrap(wrapper, method);
         switch (metadata.kind) {
           case 'standalone': {
-            const { worker, ...options } = metadata.options;
+            const {
+              worker,
+              connection: _connection,
+              ...options
+            } = metadata.options;
             entries.push({
               worker,
               workflow: client.task({ ...options, fn }),
@@ -74,7 +89,11 @@ export class HatchetExplorer {
             break;
           }
           case 'standaloneDurable': {
-            const { worker, ...options } = metadata.options;
+            const {
+              worker,
+              connection: _connection,
+              ...options
+            } = metadata.options;
             entries.push({
               worker,
               workflow: client.durableTask({ ...options, fn }),
@@ -82,7 +101,11 @@ export class HatchetExplorer {
             break;
           }
           case 'standaloneBatch': {
-            const { worker, ...options } = metadata.options;
+            const {
+              worker,
+              connection: _connection,
+              ...options
+            } = metadata.options;
             entries.push({
               worker,
               workflow: client.batchTask({ ...options, fn }),
@@ -97,8 +120,8 @@ export class HatchetExplorer {
             handlers.push({ ...metadata, method, fn });
         }
       }
-      if (workflow) {
-        const { worker, ...options } = workflow;
+      if (workflow && workflow.connection === connectionName) {
+        const { worker, connection: _connection, ...options } = workflow;
         entries.push({
           worker,
           workflow: buildWorkflow(client, options, handlers),
