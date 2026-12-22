@@ -12,6 +12,8 @@ const keys = [
   'requestId',
   'correlationId',
   'traceId',
+  'traceparent',
+  'tracestate',
   'userId',
   'locale',
 ] as const;

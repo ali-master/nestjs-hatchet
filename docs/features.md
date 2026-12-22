@@ -127,3 +127,9 @@ Register the filter on HTTP controllers. SDK idempotency collisions become 409. 
 Install `prom-client` and register the factory in one Nest module. Export your registry on an authenticated metrics route. Labels exclude user and run IDs. `client.metrics.scrapePrometheusMetrics()` separately provides tenant-level data.
 
 [Sample](../sample/src/features/metrics.ts) · [Tests](../tests/metrics.spec.ts)
+
+## OpenTelemetry
+
+Configure the OpenTelemetry provider, context manager and W3C propagator in your application. Pass `traceMetadata()` as additionalMetadata at submission, then add `@UseInterceptors(HatchetTraceInterceptor)` to task methods for a local consumer span. The helper excludes baggage and task payloads. Avoid duplicate instrumentation when the SDK already emits equivalent spans.
+
+[Sample](../sample/src/features/tracing.ts) · [Tests](../tests/tracing.spec.ts)

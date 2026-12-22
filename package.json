@@ -138,5 +138,8 @@
     "@hatchet-dev/sandbox": {
       "optional": true
     }
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.9.1"
   }
 }
