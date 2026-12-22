@@ -76,7 +76,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
-    "format": "prettier --write \"lib/**/*.ts\" \"sample/src/**/*.ts\" \"sample/graphql/*.ts\" \"tests/**/*.ts\"",
+    "format": "prettier --write \"lib/**/*.{ts,cts}\" \"sample/src/**/*.ts\" \"sample/graphql/*.ts\" \"tests/**/*.ts\"",
     "lint": "oxlint lib tests sample/src sample/graphql/*.ts",
     "publish:npm": "npm publish --access public",
     "publish:next": "npm publish --access public --tag next",
@@ -94,6 +94,7 @@
     "prerelease": "npm run build",
     "release": "release-it",
     "prepare": "husky",
+    "pretest": "npm run build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc -p sample/tsconfig.json --noEmit",
     "prepack": "npm run build",
