@@ -1,0 +1,4 @@
+interface:
+  display_name: "NestJS Hatchet Outbox"
+  short_description: "Queue Hatchet work safely from PostgreSQL transactions"
+  default_prompt: "Use $nestjs-hatchet-outbox to enqueue a workflow in my existing transaction and verify rollback."
