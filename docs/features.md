@@ -144,6 +144,8 @@ Install `testcontainers` in the test project. The helper starts PostgreSQL and a
 
 Import the optional `/outbox` entry point. Apply `outboxSchema` once through a migration. Use the same PostgreSQL transaction as the business write. A separate process calls `poll(signal, reportError)` on an independent pool. Claims use SKIP LOCKED and a renewal-by-reclaim lease. Limit SDK timeouts to less than the lease. Delivery is at least once. A crash after trigger and before acknowledgment can send a duplicate. Deduplicate using the stable business ID in your workflow input. Failures back off exponentially. Inspect `dead_at IS NOT NULL` and call `replay(id)` after correcting the cause. Retain acknowledged rows through your deduplication window. Protect and expire stored input according to application policy.
 
+Run `npm run test:orm` with Docker to exercise all three adapters against a disposable PostgreSQL instance. The [transaction example](../sample/outbox/orm.test.mjs) inserts an invoice and its message in the same transaction, aborts the first attempt, then commits the second. It stubs only the Hatchet submission. The [relay tests](../tests/outbox.spec.ts) cover lease claims, concurrent pollers and dead-letter replay.
+
 [Sample](../sample/src/features/outbox.ts) · [Tests](../tests/outbox.spec.ts)
 
 ## TypeORM outbox adapter

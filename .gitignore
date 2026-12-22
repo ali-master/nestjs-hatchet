@@ -30,3 +30,4 @@ venv/
 !.env.example
 
 /sample/graphql/node_modules/
+/sample/outbox/node_modules/

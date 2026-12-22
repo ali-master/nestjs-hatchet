@@ -1,0 +1,17 @@
+{
+  "name": "hatchet-outbox-sample",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "prisma generate && node --test orm.test.mjs"
+  },
+  "dependencies": {
+    "@usex/nestjs-hatchet": "file:../..",
+    "@mikro-orm/core": "6.6.21",
+    "@mikro-orm/postgresql": "6.6.21",
+    "@prisma/client": "6.19.3",
+    "pg": "8.23.1",
+    "prisma": "6.19.3",
+    "typeorm": "0.3.31"
+  }
+}
