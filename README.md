@@ -2,30 +2,15 @@
 
 ## Install
 
-Use Node.js 22.12+ and a NestJS 11 or 12 application. From this checkout, install dependencies and build the package tarball.
-
 ```sh
-npm ci
-npm pack
+npm install @usex/nestjs-hatchet
 ```
 
-In your Nest application, install the tarball and its SDK peers. Use the filename printed by `npm pack`.
-
-```sh
-npm install /path/to/usex-nestjs-hatchet-0.1.0.tgz @hatchet-dev/typescript-sdk@^1.52.0 zod
-```
-
-Use TypeScript with `experimentalDecorators` and `emitDecoratorMetadata` enabled. The examples use ESM with `module: "NodeNext"`.
+Use Node.js 22.12+ and NestJS 11 or 12. Enable `experimentalDecorators` and `emitDecoratorMetadata` in TypeScript. The examples use ESM with `module: "NodeNext"`.
 
 ## Run your first task
 
-To try it directly in this checkout, run the following command with Docker Compose v2 available. It starts Hatchet, runs one Nest task and prints `{ message: 'Hello, NestJS!' }`. No account or environment file is required.
-
-```sh
-npm run sample:local -- hello
-```
-
-For an existing engine, set `HATCHET_CLIENT_TOKEN` in your environment. Put this in `src/main.ts` to start a worker and call its task from the same process.
+Set `HATCHET_CLIENT_TOKEN` in your environment. In your Nest application, use the following `src/main.ts` to start a worker and print `{ message: 'Hello, NestJS!' }`. You can also [run the example locally with Docker Compose](#examples).
 
 ```ts
 import 'reflect-metadata';
