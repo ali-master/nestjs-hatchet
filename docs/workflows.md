@@ -1,5 +1,9 @@
 # Workflows and configuration
 
+## Task dependencies
+
+Register a standalone task to react to an event. Group steps in a workflow when one step needs another step's result. The example runs `normalize` before `greet` and passes the normalized name through `parentOutput`. It assumes the SDK can discover its credentials. For an explicit token, add [`config: { token }`](configuration.md) next to `workers`.
+
 ```ts
 import { Injectable, Module } from '@nestjs/common';
 import {
@@ -40,6 +44,10 @@ export class AppModule {}
 
 Register classes in `providers`. Use instance methods with the signature `(input, context)`. Names default to method names for DAG steps. Use explicit stable names when other tasks depend on them. Parent references use the registered task names and can point to methods declared later.
 
+The call to `this.greetings.hello(...)` is an ordinary method call. For a separately tracked child, use [`ctx.runChild`](recipes.md#durable-work-and-child-runs). A graph must have at least one regular, durable or batch task. Discovery rejects duplicate steps, missing or repeated parents, cycles and duplicate outcome handlers.
+
+## Decorators
+
 | Decorator | Purpose |
 | --- | --- |
 | `@Workflow` | Define a DAG with the SDK's `CreateWorkflowOpts` and an optional worker name |
@@ -52,6 +60,14 @@ Register classes in `providers`. Use instance methods with the signature `(input
 | `@InjectWorkflow(name)` | Inject a native declaration exported by `forFeature` |
 
 The SDK handles [batch output validation](https://docs.hatchet.run/v1/batch-tasks) and [durable replay](https://docs.hatchet.run/v1/durable-tasks). Design external side effects to tolerate retries. Nest guards, pipes, interceptors and exception filters run with context type `hatchet`. A filter that returns a value can turn a failure into a successful task result. Request-scoped dependencies receive `{ input, context }` through the Nest `REQUEST` token for each invocation.
+
+## Outcomes and request scope
+
+Use `@OnFailure()` for terminal failures after retries, and `@OnSuccess()` after the regular steps succeed. Give each callback a distinct method and keep side effects safe to repeat. The [orders fixture](../tests/fixtures/tasks.ts) combines both callbacks with a guard, a pipe, a batch step and an injected formatter.
+
+Guards can check `ctx.getType<string>() === HATCHET_CONTEXT_TYPE` before reading the input at argument 0 and the task context at argument 1. The request belongs to one task invocation. It does not carry the original API caller's HTTP session. Include the validated identifiers required by the worker in the workflow input.
+
+The [request-scoped fixture](../tests/fixtures/tasks.ts) uses `Scope.REQUEST` on a provider. The [offline tests](../tests/workflow.e2e.spec.ts) invoke it concurrently and check that each call receives a separate instance.
 
 ## Configuration
 

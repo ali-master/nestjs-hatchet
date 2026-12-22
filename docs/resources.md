@@ -1,6 +1,6 @@
 # Hatchet resources in Nest
 
-Import `HatchetModule.forRoot()` once and inject `HatchetResources`. A producer can read activity and manage tenant resources without starting workers. See the [complete Nest example](../sample/src/basic/overview.ts) and the [dashboard API index](../README.md#dashboard-api).
+Import `HatchetModule.forRoot()` once and inject `HatchetResources`. A producer can read activity and manage tenant resources without starting workers. See the [complete Nest example](../sample/src/basic/overview.ts) and the [method reference](#method-reference).
 
 ## Read activity
 
@@ -62,3 +62,51 @@ Keep the session cookie on the server. Derive the origin from trusted engine con
 ## What the tests cover
 
 `npm run test:local` reads dashboard data and runs workers against the development engine. `npm run test:labs` creates a disposable tenant environment to test writes, provider registration, session reads and stream delivery. The [test guide](cloud-testing.md) lists Cloud credentials, feature flags, external dependencies and cleanup behavior.
+
+## Method reference
+
+Each group starts at an injected `HatchetResources` instance. For example, the `runs` group and `get` operation mean `resources.runs.get(runId)`. The SDK clients retain their original return types. The additional REST groups return response bodies. Use the installed package's TypeScript declarations to inspect payloads and pagination.
+
+### Activity and observability
+
+| Group | Operations | Use |
+| --- | --- | --- |
+| Root | `overview` | Status counts for a window and current queue metrics |
+| `metrics` | `getTaskStatusMetrics`, `getQueueMetrics`, `getTaskStats`, `scrapePrometheusMetrics` | Totals, queue depth, task statistics and monitoring |
+| `runs` | `get`, `get_status`, `getDetails`, `list`, `runRef`, `getTaskExternalId` | Locate runs, references and task identifiers |
+| `runs` | `cancel`, `replay`, `restoreTask`, `branchDurableTask`, `subscribeToStream` | Control execution, recover a task or follow its output |
+| `events` | `push`, `bulkPush`, `list`, `putLog`, `putStream` | Submit events and send log or stream data |
+| `logs` | `list` | Read lines for a task run |
+| `streams` | `publish`, `topicMetadata`, `events`, `subscribe`, `reset` | [Publish and follow durable topics](recipes.md#streams) |
+| `activity` | `runCount`, `runEvents`, `timings`, `trace`, `taskMetrics` | Investigate workflow runs and trace performance |
+| `activity` | `event`, `eventKeys`, `logs`, `logMetrics`, `topics`, `streamPayload` | Inspect tenant events, logs and stream contents |
+
+### Triggers and execution
+
+| Group | Operations | Use |
+| --- | --- | --- |
+| `schedules` | `create`, `get`, `list`, `update`, `delete`, `bulkUpdate`, `bulkDelete` | One-time scheduled runs |
+| `crons` | `create`, `get`, `list`, `delete` | Recurring runs |
+| `webhooks` | `create`, `get`, `list`, `update`, `delete` | Configure incoming sources |
+| `triggers` | `receiveWebhook`, `replayEvents`, `cancelEvents`, `triggerSchedule`, `triggerCron`, `updateCron` | Submit deliveries, change pending work and trigger jobs |
+| `workflows` | `getWorkflowIdFromName`, `get`, `list`, `pause`, `unpause`, `delete` | Inspect and control registered workflows |
+| `activity` | `workflowVersion`, `workflowMetrics`, `workerCount` | Review a definition and its capacity |
+| `workers` | `get`, `list`, `isPaused`, `pause`, `unpause` | Manage remote workers by ID |
+| `rateLimits` | `upsert`, `list`, `pause` | [Define or pause a shared limit](recipes.md#rate-limits). Remove it with `resources.deleteRateLimit(key)`. |
+| `filters` | `create`, `get`, `list`, `update`, `delete` | Maintain event routing filters |
+| `endpoints` | `create`, `get`, `list`, `update`, `delete`, `events` | [Serverless deployment registration](serverless.md#register-a-deployment) |
+| `sandboxes` | `create`, `get`, `list`, `update`, `delete`, `events` | Sandbox provider registration and events |
+
+### Tenants and administration
+
+| Group | Operations | Use |
+| --- | --- | --- |
+| `tenants` | `current`, `update`, `create`, `memberships`, `invitations`, `accept`, `reject` | Tenant details and the current user's memberships |
+| `settings` | `policy`, `entitlements`, `updateEntitlements`, `alerts` | Resource policy, feature access and alert settings |
+| `settings` | `roles`, `members`, `updateMember`, `removeMember` | Role and membership administration |
+| `settings` | `invites`, `invite`, `updateInvite`, `deleteInvite` | Invitations issued by the tenant |
+| `settings` | `tokens`, `capabilities`, `createToken`, `revokeToken` | API credentials and access scopes |
+| `settings` | `emailGroups`, `createEmailGroup`, `updateEmailGroup`, `deleteEmailGroup` | Alert recipients |
+| `settings` | `slackWebhooks`, `deleteSlackWebhook`, `sns`, `createSns`, `deleteSns` | Slack webhooks and SNS subscriptions |
+
+Use [the live resource tests](../tests/resources.live.spec.ts) for working webhook, filter and rate-limit examples that clean up after themselves. Treat replay, cancellation, credential revocation and deletion as administrative actions. Verify the target tenant and IDs first.
