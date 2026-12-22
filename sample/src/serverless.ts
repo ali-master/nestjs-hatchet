@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Injectable, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { StandaloneTask } from '@usex/nestjs-hatchet';
 import { HatchetServerlessModule } from '@usex/nestjs-hatchet/serverless';
 import { mountHatchet } from '@usex/nestjs-hatchet/serverless/node';
@@ -22,7 +23,9 @@ class EndpointModule {}
 const secret = process.env.HATCHET_SIGNING_SECRET;
 if (!secret || secret.trim().length < 32)
   throw new Error('Set HATCHET_SIGNING_SECRET to at least 32 characters');
-const app = await NestFactory.create(EndpointModule);
+const app = process.argv.includes('--fastify')
+  ? await NestFactory.create(EndpointModule, new FastifyAdapter())
+  : await NestFactory.create(EndpointModule);
 mountHatchet(app, {
   workflows: ['nest-serverless-echo'],
   secret,
