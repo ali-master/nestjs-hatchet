@@ -19,11 +19,18 @@ jobs:
           cache: npm
       - run: npm ci
       - if: matrix.nest == 11
-        run: npm install --no-save @nestjs/common@11 @nestjs/core@11 @nestjs/testing@11 @nestjs/platform-express@11
+        run: npm install --no-save @nestjs/common@11 @nestjs/core@11 @nestjs/testing@11 @nestjs/platform-express@11 @nestjs/platform-fastify@11 @nestjs/websockets@11 @nestjs/platform-ws@11 @nestjs/microservices@11
       - run: npm run build
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:e2e
+      - if: matrix.nest == 12 && matrix.node == 24
+        run: npm run test:graphql
+      - if: matrix.nest == 11 && matrix.node == 24
+        working-directory: sample/graphql
+        run: |
+          npm install --no-save @nestjs/common@11 @nestjs/core@11 @nestjs/testing@11 @nestjs/platform-express@11 @nestjs/platform-fastify@11 @nestjs/graphql@13 @nestjs/apollo@13 @nestjs/mercurius@13
+          npm test
       - run: npm pack --dry-run
 
   labs:
