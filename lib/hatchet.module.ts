@@ -15,6 +15,7 @@ import { HatchetEndpoints } from './services/hatchet-endpoints.service.js';
 import { HatchetExplorer } from './services/hatchet-explorer.service.js';
 import { HatchetResources } from './services/hatchet-resources.service.js';
 import { HatchetRegistry } from './services/hatchet-registry.service.js';
+import { resolveHatchetConfig } from './utils/hatchet-config.js';
 
 /** Connect Nest providers to Hatchet and manage workers for the application. */
 @Module({
@@ -29,7 +30,12 @@ import { HatchetRegistry } from './services/hatchet-registry.service.js';
         options,
         axiosConfig,
       }: HatchetModuleOptions) =>
-        client ?? HatchetClient.init(config, options, axiosConfig),
+        client ??
+        HatchetClient.init(
+          config && resolveHatchetConfig(config),
+          options,
+          axiosConfig,
+        ),
     },
     HatchetExplorer,
     HatchetEndpoints,
