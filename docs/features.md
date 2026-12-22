@@ -115,3 +115,9 @@ Import `TerminusModule` in the HTTP application. Liveness stays up while the pro
 Register `HatchetLogger` as a provider or use a factory with a Pino or Winston logger. Only execution identifiers, timing and lifecycle fields are forwarded. No input, error payload or metadata is logged by the adapter.
 
 [Sample](../sample/src/features/logging.ts) · [Tests](../tests/logging.spec.ts)
+
+## HTTP errors
+
+Register the filter on HTTP controllers. SDK idempotency collisions become 409. Wrap other SDK failures explicitly in `HatchetRequestError` for a redacted 502. Task failures still propagate to Hatchet for retry.
+
+[Sample](../sample/src/features/exceptions.ts) · [Tests](../tests/exceptions.spec.ts)
