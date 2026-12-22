@@ -139,3 +139,9 @@ Configure the OpenTelemetry provider, context manager and W3C propagator in your
 Install `testcontainers` in the test project. The helper starts PostgreSQL and a disposable Lite server on random Docker ports. Use a private test host. Always stop it in finally. Run `npm run test:containers` with Docker available.
 
 [Sample](../sample/src/features/containers.ts) · [Tests](../tests/containers.spec.ts)
+
+## Transactional outbox
+
+Import the optional `/outbox` entry point. Apply `outboxSchema` once through a migration. Use the same PostgreSQL transaction as the business write. A separate process calls `poll(signal, reportError)` on an independent pool. Claims use SKIP LOCKED and a renewal-by-reclaim lease. Limit SDK timeouts to less than the lease. Delivery is at least once. A crash after trigger and before acknowledgment can send a duplicate. Deduplicate using the stable business ID in your workflow input. Failures back off exponentially. Inspect `dead_at IS NOT NULL` and call `replay(id)` after correcting the cause. Retain acknowledged rows through your deduplication window. Protect and expire stored input according to application policy.
+
+[Sample](../sample/src/features/outbox.ts) · [Tests](../tests/outbox.spec.ts)
