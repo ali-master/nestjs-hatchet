@@ -64,6 +64,7 @@ export const { ConfigurableModuleClass } =
             : []),
         ],
         exports: [
+          ...(definition.exports ?? []),
           ...services.map((type) => connectionToken(type, name)),
           ...workerRefs.map((worker) => workerProvider(worker, name).provide),
           ...refs.map((ref) => referenceProvider(ref, name).provide),

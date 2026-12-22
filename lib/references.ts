@@ -1,3 +1,4 @@
+import { HatchetExecutionContext } from './context/execution.js';
 import type {
   HatchetClient,
   InputType,
@@ -69,11 +70,12 @@ export function referenceProvider(ref: Reference, connection?: string) {
   const name = referenceName(ref);
   return {
     provide: referenceToken(ref, connection),
-    inject: [getHatchetToken(connection)],
-    useFactory: (client: HatchetClient) => ({
-      run: (input: InputType, opts?: RunOpts) => client.run(name, input, opts),
+    inject: [getHatchetToken(connection), HatchetExecutionContext],
+    useFactory: (client: HatchetClient, context: HatchetExecutionContext) => ({
+      run: (input: InputType, opts?: RunOpts) =>
+        client.run(name, input, context.options(opts)),
       runNoWait: (input: InputType, opts?: RunOpts) =>
-        client.runNoWait(name, input, opts),
+        client.runNoWait(name, input, context.options(opts)),
     }),
   };
 }

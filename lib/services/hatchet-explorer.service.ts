@@ -1,4 +1,5 @@
 import { applyPolicies, taskMetadata, quota } from '../decorators/policies.js';
+import { HatchetExecutionContext } from '../context/execution.js';
 import { WORKER } from '../decorators/worker.js';
 import type { Declarations } from '@hatchet-dev/typescript-sdk/edge';
 import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
@@ -32,6 +33,7 @@ export class HatchetExplorer {
     import('@hatchet-dev/typescript-sdk/v1').CreateRateLimitOpts
   >();
   constructor(
+    private readonly execution: HatchetExecutionContext,
     private readonly discovery: DiscoveryService,
     private readonly scanner: MetadataScanner,
     private readonly contexts: ExternalContextCreator,
@@ -88,7 +90,9 @@ export class HatchetExplorer {
             throw new Error('Conflicting quota ' + rate.key);
           this.quotas.set(rate.key, rate);
         }
-        const fn = this.wrap(wrapper, method);
+        const invoke = this.wrap(wrapper, method);
+        const fn: Handler['fn'] = (input, context) =>
+          this.execution.task(context, () => invoke(input, context));
         switch (metadata.kind) {
           case 'standalone': {
             const {

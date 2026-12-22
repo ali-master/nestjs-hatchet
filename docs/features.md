@@ -73,3 +73,9 @@ An `@OnEvent` method is a standalone task. Add `@StandaloneTask` to override its
 `@Cron` and `@Every` use the workflow's native `on.cron` registration. Replicas register the same deterministic definition without a local timer or extra cron create calls. Deploy the changed declaration consistently across replicas. Use a five-field expression and an engine supporting `CRON_TZ` for IANA zones. `Every` accepts wall-clock intervals dividing an hour or day. For separately created cron IDs use `resources.triggers.updateCron(id, {enabled:false})` and pass true to resume.
 
 [Sample](../sample/src/features/schedules.ts) · [Tests](../tests/schedules.spec.ts)
+
+## Execution context
+
+Typed triggers forward requestId, correlationId, traceId, tenantId, userId and locale via additionalMetadata. For raw client calls pass `context.options(opts, allowedKeys)`. Select verified identity from application data. Metadata is never proof of authorization. Register the interceptor at the producer boundary or call `context.run` manually. Plain batch contexts may not expose per-run IDs.
+
+[Sample](../sample/src/features/propagation.ts) · [Tests](../tests/propagation.spec.ts)
