@@ -2,14 +2,17 @@
 
 Use the [Hatchet serverless operator](https://docs.hatchet.run/v1/serverless) to deliver signed requests to Nest handlers. Enable Serverless endpoints under Labs Preview in your test tenant. Registration and deployment are separate actions.
 
-## Nest and Express
+## Nest with Express or Fastify
 
-Install `@hatchet-dev/serverless@^0.2.1` and a matching version of `@nestjs/platform-express`. Add `ws@^8` for durable upgrades. The core library and its worker entry point do not load these optional modules.
+Install `@hatchet-dev/serverless@^0.2.1` and the matching Nest version of `@nestjs/platform-express` or `@nestjs/platform-fastify`. Add `ws@^8` for durable upgrades. The core library and its worker entry point do not load these optional modules.
 
 Run the [sample](../sample/src/serverless.ts) locally with `HATCHET_SIGNING_SECRET` set in your shell.
 
 ```sh
+# Express
 npm run sample:serverless
+# Or use Fastify
+npm run sample:serverless -- --fastify
 ```
 
 The sample binds to `127.0.0.1:3000` by default. Configure `HOST` and `PORT` for a deployment. Both routes require operator signatures. A browser visit cannot test a trigger. The [HTTP integration test](../tests/node-endpoint.e2e.spec.ts) sends signed requests through a real Nest server.
@@ -27,6 +30,8 @@ mountHatchet(app, {
 });
 await app.listen(3000);
 ```
+
+For Fastify, import `FastifyAdapter` from `@nestjs/platform-fastify` and create the app with `NestFactory.create(AppModule, new FastifyAdapter())`. Keep the same `mountHatchet` call. Express uses middleware. Fastify uses an `onRequest` hook to hand matching requests to the SDK before JSON parsing. The SDK's `maxBodyBytes` option controls the signed body limit. Other routes keep their normal Nest request handling.
 
 Mount before Nest initializes body parsing. The adapter verifies the original bytes at `POST /hatchet/healthcheck` and `POST /hatchet/trigger`. It also handles WebSocket upgrades for durable work. Avoid proxies that rewrite signed bodies. Provide a shared atomic `seenNonce` implementation for durable replay protection across replicas. The SDK's default nonce cache is local to one process.
 
