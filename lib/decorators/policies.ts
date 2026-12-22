@@ -94,3 +94,8 @@ export const RequiresWorkerLabels = (
 export const Idempotent = (
   idempotency: import('@hatchet-dev/typescript-sdk/v1').IdempotencyConfig,
 ) => policy({ idempotency }, true);
+/** Set the version registered with Hatchet. */
+export function WorkflowVersion(version: string) {
+  if (!version.trim()) throw new Error('Empty version');
+  return policy({ version }, true);
+}

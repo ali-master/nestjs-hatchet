@@ -49,3 +49,9 @@ Require a matching label on the worker. Set labels on the worker before submitti
 Use server-side TTL or status keys on workflows and standalone tasks. Requires engine support. Retries of the same run still need idempotent side effects.
 
 [Sample](../sample/src/features/idempotency.ts) · [Tests](../tests/idempotency.spec.ts)
+
+## WorkflowVersion
+
+Set the version registered with Hatchet. For incompatible schemas deploy two different workflow names, route new producers to the new name and drain the old runs before retiring its worker.
+
+[Sample](../sample/src/features/version.ts) · [Tests](../tests/version.spec.ts)
