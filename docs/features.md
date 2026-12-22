@@ -145,3 +145,9 @@ Install `testcontainers` in the test project. The helper starts PostgreSQL and a
 Import the optional `/outbox` entry point. Apply `outboxSchema` once through a migration. Use the same PostgreSQL transaction as the business write. A separate process calls `poll(signal, reportError)` on an independent pool. Claims use SKIP LOCKED and a renewal-by-reclaim lease. Limit SDK timeouts to less than the lease. Delivery is at least once. A crash after trigger and before acknowledgment can send a duplicate. Deduplicate using the stable business ID in your workflow input. Failures back off exponentially. Inspect `dead_at IS NOT NULL` and call `replay(id)` after correcting the cause. Retain acknowledged rows through your deduplication window. Protect and expire stored input according to application policy.
 
 [Sample](../sample/src/features/outbox.ts) · [Tests](../tests/outbox.spec.ts)
+
+## TypeORM outbox adapter
+
+Pass the EntityManager supplied by dataSource.transaction. Use the same adapter with a non-transactional client for the relay. Apply the PostgreSQL migration before starting it.
+
+[Sample](../sample/src/features/outbox-typeorm.ts) · [Tests](../tests/outbox-typeorm.spec.ts)

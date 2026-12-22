@@ -115,3 +115,9 @@ export class HatchetOutbox {
     }
   }
 }
+/** Bind the TypeORM PostgreSQL transaction without importing the ORM. */
+export function typeormAdapter(manager: {
+  query(sql: string, params: unknown[]): Promise<Record<string, unknown>[]>;
+}): Query {
+  return (sql, params) => manager.query(sql, params);
+}
