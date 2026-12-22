@@ -1,0 +1,4 @@
+interface:
+  display_name: "NestJS Hatchet Testing"
+  short_description: "Test handlers, inspect DAGs, and diagnose worker startup"
+  default_prompt: "Use $nestjs-hatchet-testing to test a decorated handler offline and verify its workflow graph."
