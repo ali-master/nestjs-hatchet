@@ -1,5 +1,6 @@
 import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
   nodeHandler,
   type NodeListener,
@@ -16,13 +17,26 @@ export function mountHatchet(
   app: INestApplication,
   { workflows, ...options }: HatchetNodeOptions,
 ): NodeListener {
-  if (app.getHttpAdapter().getType() !== 'express')
-    throw new Error('mountHatchet requires the Express adapter');
+  const type = app.getHttpAdapter().getType();
+  if (type !== 'express' && type !== 'fastify')
+    throw new Error('mountHatchet requires the Express or Fastify adapter');
   const handler = nodeHandler({
     ...options,
     workflows: app.get(HatchetServerless).select(workflows),
   });
-  app.use(handler);
+  if (type === 'fastify') {
+    const fastify = (app as NestFastifyApplication)
+      .getHttpAdapter()
+      .getInstance();
+    // Hand only SDK routes to Node before Fastify consumes the signed body.
+    fastify.addHook('onRequest', (request, reply, done) => {
+      if (!handler.matches(request.raw)) return done();
+      reply.hijack();
+      handler(request.raw, reply.raw);
+    });
+  } else {
+    app.use(handler);
+  }
   if (options.durable !== false) {
     const server: Server = app.getHttpServer();
     server.on('upgrade', handler.upgrade);
