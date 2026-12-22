@@ -157,12 +157,14 @@ export class HatchetRegistry
 
   /** Wait for each worker to become ready and roll back the group on startup failure. */
   private async startWorkers() {
+    let starting: string | undefined;
     try {
       if (this.assignments.size)
         for (const quota of this.explorer.quotas.values())
           await this.client.ratelimits.upsert(quota);
       for (const { name, readyTimeoutMs, ...options } of this.options.workers ??
         []) {
+        starting = name;
         const worker = await this.client.worker(name, {
           ...options,
           workflows: this.assignments.get(name),
@@ -197,6 +199,15 @@ export class HatchetRegistry
         });
       }
     } catch (error) {
+      if (starting !== undefined) {
+        this.stopped.add(starting);
+        await this.explorer.events.emit({
+          kind: 'worker.error',
+          name: starting,
+          connection: this.connection.name,
+          error,
+        });
+      }
       try {
         await this.stopWorkers();
       } catch (cleanupError) {

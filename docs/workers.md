@@ -49,6 +49,8 @@ Here `token` comes from your application. `HatchetWorkerOptions` accepts the SDK
 3. **Operation.** `registry.getWorker(name)` returns the running SDK worker. It throws for missing or stopped workers. A worker that exits unexpectedly is not restarted by this library. Use a supervisor for recovery.
 4. **Shutdown.** Enable `app.enableShutdownHooks()` for signal-driven shutdown. In tests or managed processes, `await app.close()`. Nest owns signal handling and passes `handleKill: false` to the SDK.
 
+Monitor the registry with [lifecycle listeners](features.md#lifecycle-listeners). Worker creation, readiness, unexpected exit and shutdown failures emit `worker.error` with the worker name and connection. Listener failures are logged separately. Keep listeners short, because startup and shutdown await their completion. Use [Terminus probes](features.md#terminus-health-probes) for readiness and [the scaling example](features.md#worker-autoscaling) to connect deployment-specific replica controls.
+
 ## Start manually
 
 Set `autoStart: false` on the root registration. After initialization, resolve `HatchetRegistry` from the app.

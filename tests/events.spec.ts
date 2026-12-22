@@ -36,3 +36,34 @@ it('reports retries, failed attempts, success and drain in order', async () => {
     'worker.shutdown',
   ]);
 });
+it('reports startup errors to every provider instance exactly once', async () => {
+  class Listener {
+    readonly failures: string[] = [];
+    @OnHatchetEvent('worker.error') observe(event: HatchetEvent) {
+      this.failures.push(event.name);
+    }
+  }
+  class Jobs {
+    @StandaloneTask({ name: 'send' }) send() {}
+  }
+  const listeners = [new Listener(), new Listener()];
+  const { app, client, registry } = await setup(
+    [
+      Jobs,
+      ...listeners.map((useValue, i) => ({
+        provide: 'listener' + i,
+        useValue,
+      })),
+    ],
+    [{ name: 'main' }],
+  );
+  await app.init();
+  try {
+    client.worker.mockRejectedValueOnce(Error('unavailable'));
+    await expect(registry.start()).rejects.toThrow('unavailable');
+    expect(registry.workerState('main')).toBe('stopped');
+    expect(listeners.map((l) => l.failures)).toEqual([['main'], ['main']]);
+  } finally {
+    await app.close();
+  }
+});

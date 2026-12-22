@@ -91,6 +91,7 @@ export class HatchetExplorer {
       const handlers: Handler[] = [];
       for (const method of this.scanner.getAllMethodNames(prototype)) {
         this.events.listen(
+          JSON.stringify([wrapper.id, method]),
           instance,
           prototype[method],
           wrapper.isDependencyTreeStatic() && !wrapper.isTransient,

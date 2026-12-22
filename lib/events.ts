@@ -33,14 +33,15 @@ export const OnWorkerError = () => OnHatchetEvent('worker.error');
 /** Hold listeners per explorer so contexts cannot subscribe to another app. */
 export class LocalEvents {
   private listeners = new Map<
-    Function,
+    string,
     { kinds: HatchetEventKind[]; fn: (event: HatchetEvent) => unknown }
   >();
-  listen(instance: object, handler: Function, isStatic: boolean) {
+  /** A shared prototype method can belong to distinct provider instances. */
+  listen(id: string, instance: object, handler: Function, isStatic: boolean) {
     const kinds = Reflect.getMetadata(LISTENER, handler);
     if (!kinds) return;
     if (!isStatic) throw new Error('Hatchet listeners must be singletons');
-    this.listeners.set(handler, { kinds, fn: handler.bind(instance) });
+    this.listeners.set(id, { kinds, fn: handler.bind(instance) });
   }
   /** Isolate observer failures from the result of the job. */
   async emit(event: HatchetEvent) {
