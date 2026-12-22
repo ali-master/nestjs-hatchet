@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 
 const tenant = '707d0855-80ab-4e1f-a156-f1c4546cbf52';
 
-/** Opt in through the disposable tenant's dashboard session. API tokens cannot change Labs settings. */
-async function enableLabs(origin) {
+/** Request a session only for administrative tests on the disposable full stack. */
+async function dashboardSession(origin) {
   const headers = { 'content-type': 'application/json', origin };
   const login = await fetch(origin + '/api/v1/users/login', {
     method: 'POST',
@@ -22,17 +22,6 @@ async function enableLabs(origin) {
     .map((value) => value.split(';')[0])
     .join('; ');
   if (!cookie) throw new Error('Local Hatchet session missing');
-  const flags = await fetch(`${origin}/api/v1/tenants/${tenant}/entitlements`, {
-    method: 'PATCH',
-    headers: { ...headers, cookie },
-    redirect: 'error',
-    body: JSON.stringify({
-      durableStreams: true,
-      serverlessOperator: true,
-      sandboxOperator: true,
-    }),
-  });
-  if (!flags.ok) throw new Error(`Could not enable Labs (${flags.status})`);
   return cookie;
 }
 
@@ -40,8 +29,9 @@ async function enableLabs(origin) {
 export default async function setup(project) {
   const mode = project.viteConfig.mode;
   const labs = mode === 'hatchet-labs';
-  if (!labs && mode !== 'hatchet-local') return;
-  const files = ['-f', 'compose.yml'];
+  const lite = mode === 'hatchet-lite';
+  if (!labs && !lite && mode !== 'hatchet-local') return;
+  const files = ['-f', lite ? 'compose.lite.yml' : 'compose.yml'];
   if (labs)
     files.push(
       '-p',
@@ -59,9 +49,9 @@ export default async function setup(project) {
   }
 
   /** Accept only loopback ports before sending credentials. */
-  function endpoint(containerPort) {
+  function endpoint(service, containerPort) {
     const match = /^(127\.0\.0\.1):(\d+)$/.exec(
-      compose('port', 'hatchet', containerPort),
+      compose('port', service, containerPort),
     );
     if (!match) throw new Error('Expected a local Hatchet test port');
     return { host: match[1], port: Number(match[2]) };
@@ -74,34 +64,39 @@ export default async function setup(project) {
 
   try {
     compose('up', '-d', '--wait');
-    let session;
-    if (labs) {
-      const { host, port } = endpoint('8888');
-      session = await enableLabs(`http://${host}:${port}`);
-      // Refresh cached permissions before the first stream write.
-      compose('restart', 'hatchet');
-      compose('up', '-d', '--wait');
-    }
+    const api = lite
+      ? endpoint('hatchet', '8888')
+      : endpoint('dashboard', '80');
+    const grpc = endpoint(lite ? 'hatchet' : 'engine', '7077');
+    const session = labs
+      ? await dashboardSession(`http://${api.host}:${api.port}`)
+      : undefined;
+    const admin = lite
+      ? ['exec', '-T', 'hatchet', '/hatchet-admin']
+      : [
+          'run',
+          '--rm',
+          '--no-deps',
+          '-T',
+          'setup-config',
+          '/hatchet/hatchet-admin',
+        ];
     const token = compose(
-      'exec',
-      '-T',
-      'hatchet',
-      '/hatchet-admin',
+      ...admin,
       'token',
       'create',
       '--config',
-      '/config',
+      lite ? '/config' : '/hatchet/config',
       '--tenant-id',
       tenant,
       '--expiresIn',
       '1h',
     );
     if (!token) throw new Error('Local test token missing');
-    const api = endpoint('8888');
     project.provide('localHatchet', {
       token,
       host: api.host,
-      grpcPort: endpoint('7077').port,
+      grpcPort: grpc.port,
       apiPort: api.port,
       session,
     });

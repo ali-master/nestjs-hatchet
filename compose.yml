@@ -1,7 +1,62 @@
+# Full local stack. The original Lite database stays in the nestjs-hatchet project.
+name: nestjs-hatchet-full
+
+x-database: &database
+  DATABASE_URL: postgresql://hatchet:hatchet@postgres:5432/hatchet?sslmode=disable
+
+x-hatchet: &hatchet
+  <<: *database
+  SERVER_URL: http://localhost:8888
+  SERVER_AUTH_COOKIE_DOMAIN: localhost
+  SERVER_AUTH_COOKIE_INSECURE: "true"
+  SERVER_AUTH_SET_EMAIL_VERIFIED: "true"
+  SERVER_ALLOW_SIGNUP: "true"
+  SERVER_ALLOW_INVITES: "true"
+  SERVER_ALLOW_CREATE_TENANT: "true"
+  SERVER_ALLOW_CHANGE_PASSWORD: "true"
+  SERVER_EMAIL_KIND: smtp
+  SERVER_EMAIL_SMTP_ENABLED: "true"
+  SERVER_EMAIL_SMTP_SERVER_ADDR: mailpit:1025
+  SERVER_EMAIL_SMTP_FROM_EMAIL: hatchet@example.test
+  SERVER_EMAIL_SMTP_FROM_NAME: Hatchet Local
+  SERVER_EMAIL_SMTP_SUPPORT_EMAIL: support@example.test
+  SERVER_MSGQUEUE_KIND: rabbitmq
+  SERVER_MSGQUEUE_RABBITMQ_URL: amqp://hatchet:hatchet@rabbitmq:5672/
+  SERVER_GRPC_BIND_ADDRESS: 0.0.0.0
+  SERVER_GRPC_PORT: "7077"
+  SERVER_GRPC_INSECURE: "true"
+  SERVER_GRPC_BROADCAST_ADDRESS: localhost:7077
+  SERVER_INTERNAL_CLIENT_INTERNAL_GRPC_BROADCAST_ADDRESS: engine:7077
+  SERVER_OBSERVABILITY_ENABLED: "true"
+  SERVER_LOG_INGESTION_ENABLED: "true"
+  SERVER_PROMETHEUS_ENABLED: "true"
+  SERVER_PROMETHEUS_SERVER_URL: http://prometheus:9090
+  SERVER_MONITORING_ENABLED: "true"
+  SERVER_MONITORING_PERMITTED_TENANTS: 707d0855-80ab-4e1f-a156-f1c4546cbf52
+  SERVER_REPLAY_ENABLED: "true"
+  SERVER_GRPC_OPERATORS_ENABLED: "true"
+  SERVER_SERVERLESS_OPERATOR_ENABLED: "true"
+  SERVER_SANDBOX_OPERATOR_ENABLED: "true"
+  SERVER_OPERATOR_INFRA_BLOCKED_CIDRS: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7"
+  # Hatchet applies these when it seeds the first tenant and creates new ones.
+  SERVER_DEFAULT_TENANT_ENTITLEMENT_AUDIT_LOGS: "true"
+  SERVER_DEFAULT_TENANT_ENTITLEMENT_PROMETHEUS_METRICS: "true"
+  SERVER_DEFAULT_TENANT_ENTITLEMENT_STRICT_ADDITIONAL_METADATA_FILTERS: "true"
+  SERVER_DEFAULT_TENANT_ENTITLEMENT_DURABLE_STREAMS: "true"
+  SERVER_DEFAULT_TENANT_ENTITLEMENT_SERVERLESS_OPERATOR: "true"
+  SERVER_DEFAULT_TENANT_ENTITLEMENT_SANDBOX_OPERATOR: "true"
+  SERVER_DEFAULT_TENANT_ENTITLEMENT_OPERATOR_STEP_DIRECT_COMPLETION: "true"
+
+x-health: &health
+  interval: 3s
+  timeout: 5s
+  start_period: 20s
+  retries: 30
+
 services:
   postgres:
     image: postgres:15-alpine
-    command: postgres -c max_connections=200
+    command: postgres -c max_connections=500
     environment:
       POSTGRES_USER: hatchet
       POSTGRES_PASSWORD: hatchet
@@ -9,39 +64,110 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
+      <<: *health
       test: ["CMD", "pg_isready", "-U", "hatchet", "-d", "hatchet"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
 
-  hatchet:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.123.4
+  rabbitmq:
+    # Later RabbitMQ releases reject Hatchet's x-consumer-timeout on classic queues.
+    image: rabbitmq:4.2-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: hatchet
+      RABBITMQ_DEFAULT_PASS: hatchet
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      <<: *health
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  migration:
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-migrate:v0.126.1
+    command: /hatchet/hatchet-migrate
+    environment: *database
     depends_on:
       postgres:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:8888:8888"
-      - "127.0.0.1:7077:7077"
-    environment:
-      DATABASE_URL: postgresql://hatchet:hatchet@postgres:5432/hatchet?sslmode=disable
-      SERVER_URL: http://localhost:8888
-      SERVER_AUTH_COOKIE_DOMAIN: localhost
-      SERVER_AUTH_COOKIE_INSECURE: "t"
-      SERVER_AUTH_SET_EMAIL_VERIFIED: "t"
-      SERVER_GRPC_BIND_ADDRESS: 0.0.0.0
-      SERVER_GRPC_PORT: "7077"
-      SERVER_GRPC_INSECURE: "t"
-      SERVER_GRPC_BROADCAST_ADDRESS: localhost:7077
-      SERVER_INTERNAL_CLIENT_INTERNAL_GRPC_BROADCAST_ADDRESS: localhost:7077
+
+  setup-config:
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-admin:v0.126.1
+    command: /hatchet/hatchet-admin quickstart --skip certs --generated-config-dir /hatchet/config --overwrite=false
+    environment: *hatchet
     volumes:
-      - hatchet-config:/config
+      - hatchet-config:/hatchet/config
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+  engine:
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-engine:v0.126.1
+    command: /hatchet/hatchet-engine --config /hatchet/config
+    environment: *hatchet
+    restart: on-failure
+    depends_on:
+      setup-config:
+        condition: service_completed_successfully
+    volumes:
+      - hatchet-config:/hatchet/config:ro
+    ports:
+      - "127.0.0.1:7077:7077"
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8888/api/v1/meta"]
-      interval: 3s
-      timeout: 3s
-      start_period: 30s
-      retries: 30
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8733/ready"]
+
+  dashboard:
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-dashboard:v0.126.1
+    command: sh ./entrypoint.sh --config /hatchet/config
+    environment: *hatchet
+    restart: on-failure
+    depends_on:
+      setup-config:
+        condition: service_completed_successfully
+      engine:
+        condition: service_healthy
+    volumes:
+      - hatchet-config:/hatchet/config:ro
+    ports:
+      - "127.0.0.1:8888:80"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/api/v1/meta"]
+
+  prometheus:
+    image: prom/prometheus:v3.5.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    configs:
+      - source: prometheus
+        target: /etc/prometheus/prometheus.yml
+    volumes:
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9099:9090"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+
+configs:
+  prometheus:
+    content: |
+      global:
+        scrape_interval: 10s
+      scrape_configs:
+        - job_name: hatchet
+          static_configs:
+            - targets: ["engine:9090"]
 
 volumes:
   postgres-data:
+  rabbitmq-data:
   hatchet-config:
+  prometheus-data:

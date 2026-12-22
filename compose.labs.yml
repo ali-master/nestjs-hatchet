@@ -1,7 +1,12 @@
-# Used only by the disposable test:labs project. Requires Compose 2.24.4+.
+# Isolated full-stack tests. Compose 2.24.4+ replaces the host port mappings.
 services:
-  hatchet:
-    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.125.0
+  engine:
     ports: !override
-      - "127.0.0.1::8888"
       - "127.0.0.1::7077"
+  dashboard:
+    ports: !override
+      - "127.0.0.1::80"
+  prometheus:
+    ports: !override []
+  mailpit:
+    ports: !override []
