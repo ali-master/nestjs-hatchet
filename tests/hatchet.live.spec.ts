@@ -1,4 +1,4 @@
-import { liveOptions } from './support/live.js';
+import { live, liveOptions } from './support/live.js';
 import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import {
@@ -65,7 +65,7 @@ class Calculator {
   }
 }
 
-it.runIf(process.env.HATCHET_LIVE_TEST === '1')(
+it.runIf(live)(
   'runs a DAG, a durable sleep and a standalone task on Hatchet',
   async () => {
     const app = await Test.createTestingModule({

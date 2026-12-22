@@ -15,6 +15,8 @@ export default defineConfig({
   test: {
     name: 'hatchet',
     globals: true,
+    globalSetup: ['./scripts/setup-hatchet.mjs'],
+    provide: { localHatchet: null },
     setupFiles: ['reflect-metadata'],
     include: ['tests/**/*.spec.ts'],
     testTimeout: 20_000,

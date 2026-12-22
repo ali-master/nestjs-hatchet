@@ -1,9 +1,9 @@
 import { Test } from '@nestjs/testing';
 import { HatchetModule } from '../lib/index.js';
 import { HatchetSandbox } from '../lib/sandbox/index.js';
-import { liveOptions } from './support/live.js';
+import { cloud, liveOptions } from './support/live.js';
 
-it.runIf(process.env.HATCHET_SANDBOX_TEST === '1')(
+it.runIf(cloud && process.env.HATCHET_SANDBOX_TEST === '1')(
   'writes and reads a file in a disposable provider workspace',
   async () => {
     const app = await Test.createTestingModule({

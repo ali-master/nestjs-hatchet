@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import { HatchetEndpoints, HatchetModule } from '../lib/index.js';
-import { liveOptions } from './support/live.js';
+import { cloud, labs, liveOptions } from './support/live.js';
 
-it.runIf(process.env.HATCHET_ENDPOINTS_TEST === '1')(
+it.runIf(labs || (cloud && process.env.HATCHET_ENDPOINTS_TEST === '1'))(
   'manages a disabled registration without contacting a deployment',
   async () => {
     const app = await Test.createTestingModule({

@@ -4,9 +4,9 @@ import {
   HatchetEndpoints,
   HatchetModule,
 } from '../lib/index.js';
-import { liveOptions } from './support/live.js';
+import { cloud, liveOptions } from './support/live.js';
 
-it.runIf(process.env.HATCHET_TEST_CLOUD === '1')(
+it.runIf(cloud)(
   'verifies Cloud tenant access, feature availability and optional endpoint ownership',
   async () => {
     const app = await Test.createTestingModule({
