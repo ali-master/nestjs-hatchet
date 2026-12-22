@@ -1,0 +1,4 @@
+interface:
+  display_name: "NestJS Hatchet"
+  short_description: "Wire Hatchet clients and producers into NestJS"
+  default_prompt: "Use $nestjs-hatchet to wire a typed NestJS producer to a separate Hatchet worker."
