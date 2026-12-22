@@ -79,3 +79,9 @@ An `@OnEvent` method is a standalone task. Add `@StandaloneTask` to override its
 Typed triggers forward requestId, correlationId, traceId, tenantId, userId and locale via additionalMetadata. For raw client calls pass `context.options(opts, allowedKeys)`. Select verified identity from application data. Metadata is never proof of authorization. Register the interceptor at the producer boundary or call `context.run` manually. Plain batch contexts may not expose per-run IDs.
 
 [Sample](../sample/src/features/propagation.ts) · [Tests](../tests/propagation.spec.ts)
+
+## Lifecycle listeners
+
+Register a singleton listener provider with `@OnHatchetEvent()` or `@OnTaskStarted`, `@OnTaskCompleted`, `@OnTaskFailed`, `@OnTaskRetry`, `@OnWorkerReady`, `@OnWorkerError`, `@OnWorkerDraining` or `@OnWorkerShutdown` (call each decorator). Filter by event.connection. These are local Nest handler attempts, including retries, and managed worker transitions. Retry means a new attempt started. Draining runs before stop, shutdown after successful drain. Keep listeners short, they are awaited. Exceptions in listeners are isolated.
+
+[Sample](../sample/src/features/events.ts) · [Tests](../tests/events.spec.ts)

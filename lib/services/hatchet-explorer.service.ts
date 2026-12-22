@@ -1,5 +1,6 @@
 import { applyPolicies, taskMetadata, quota } from '../decorators/policies.js';
 import { HatchetExecutionContext } from '../context/execution.js';
+import { LocalEvents } from '../events.js';
 import { WORKER } from '../decorators/worker.js';
 import type { Declarations } from '@hatchet-dev/typescript-sdk/edge';
 import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
@@ -32,6 +33,7 @@ export class HatchetExplorer {
     string,
     import('@hatchet-dev/typescript-sdk/v1').CreateRateLimitOpts
   >();
+  readonly events = new LocalEvents();
   constructor(
     private readonly execution: HatchetExecutionContext,
     private readonly discovery: DiscoveryService,
@@ -66,6 +68,11 @@ export class HatchetExplorer {
       );
       const handlers: Handler[] = [];
       for (const method of this.scanner.getAllMethodNames(prototype)) {
+        this.events.listen(
+          instance,
+          prototype[method],
+          wrapper.isDependencyTreeStatic() && !wrapper.isTransient,
+        );
         const metadata = taskMetadata(prototype[method], method);
         if (!metadata) continue;
         const standalone =
@@ -92,7 +99,22 @@ export class HatchetExplorer {
         }
         const invoke = this.wrap(wrapper, method);
         const fn: Handler['fn'] = (input, context) =>
-          this.execution.task(context, () => invoke(input, context));
+          this.execution.task(context, () => {
+            const ctx = context as { retryCount?: () => number } | undefined;
+            const name =
+              ('name' in metadata.options && metadata.options.name) || method;
+            return this.events.attempt(
+              {
+                name,
+                workflow: standalone ? name : workflow?.name,
+                runId: this.execution.runId,
+                attempt:
+                  typeof ctx?.retryCount === 'function' ? ctx.retryCount() : 0,
+                connection: connectionName,
+              },
+              () => invoke(input, context),
+            );
+          });
         switch (metadata.kind) {
           case 'standalone': {
             const {

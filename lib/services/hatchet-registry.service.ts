@@ -146,10 +146,21 @@ export class HatchetRegistry
           .waitUntilReady(readyTimeoutMs)
           .then(() => undefined);
         await Promise.race([exit, ready]);
+        await this.explorer.events.emit({
+          kind: 'worker.ready',
+          connection: this.connection.name,
+          name,
+        });
         void exit.catch((error) => {
           if (this.workers.get(name) === worker) {
             this.logger.error(`Worker "${name}" stopped unexpectedly`, error);
             this.stopped.add(name);
+            void this.explorer.events.emit({
+              kind: 'worker.error',
+              connection: this.connection.name,
+              name,
+              error,
+            });
           }
         });
       }
@@ -176,10 +187,24 @@ export class HatchetRegistry
 
   /** Attempt every shutdown and report all failures in one AggregateError. */
   private async stopWorkers() {
-    const workers = [...this.workers.values()];
+    const workers = [...this.workers];
     this.workers.clear();
     const results = await Promise.allSettled(
-      workers.map(async (worker) => worker.stop()),
+      workers.map(async ([name, worker]) => {
+        const info = { connection: this.connection.name, name };
+        await this.explorer.events.emit({ ...info, kind: 'worker.draining' });
+        try {
+          await worker.stop();
+          await this.explorer.events.emit({ ...info, kind: 'worker.shutdown' });
+        } catch (error) {
+          await this.explorer.events.emit({
+            ...info,
+            kind: 'worker.error',
+            error,
+          });
+          throw error;
+        }
+      }),
     );
     const errors = results
       .filter((result) => result.status === 'rejected')
