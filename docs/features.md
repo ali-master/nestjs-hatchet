@@ -133,3 +133,9 @@ Install `prom-client` and register the factory in one Nest module. Export your r
 Configure the OpenTelemetry provider, context manager and W3C propagator in your application. Pass `traceMetadata()` as additionalMetadata at submission, then add `@UseInterceptors(HatchetTraceInterceptor)` to task methods for a local consumer span. The helper excludes baggage and task payloads. Avoid duplicate instrumentation when the SDK already emits equivalent spans.
 
 [Sample](../sample/src/features/tracing.ts) · [Tests](../tests/tracing.spec.ts)
+
+## Testcontainers
+
+Install `testcontainers` in the test project. The helper starts PostgreSQL and a disposable Lite server on random Docker ports. Use a private test host. Always stop it in finally. Run `npm run test:containers` with Docker available.
+
+[Sample](../sample/src/features/containers.ts) · [Tests](../tests/containers.spec.ts)
