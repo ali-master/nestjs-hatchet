@@ -1,3 +1,4 @@
+import { applyPolicies, taskMetadata } from '../decorators/policies.js';
 import { WORKER } from '../decorators/worker.js';
 import type { Declarations } from '@hatchet-dev/typescript-sdk/edge';
 import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
@@ -11,12 +12,11 @@ import {
 } from '@nestjs/core';
 import { HatchetFeature } from '../hatchet-feature.module.js';
 import { paramsFactory, recordParams } from '../context/hatchet-params.js';
-import type { TaskMetadata } from '../decorators/task.decorator.js';
+
 import type { WorkflowOptions } from '../decorators/workflow.decorator.js';
 import {
   HATCHET_CONTEXT_TYPE,
   HATCHET_PARAMS,
-  HATCHET_TASK,
   HATCHET_WORKFLOW,
 } from '../hatchet.constants.js';
 import { buildWorkflow, type Handler } from '../utils/build-workflow.js';
@@ -60,10 +60,7 @@ export class HatchetExplorer {
       );
       const handlers: Handler[] = [];
       for (const method of this.scanner.getAllMethodNames(prototype)) {
-        const metadata: TaskMetadata | undefined = Reflect.getMetadata(
-          HATCHET_TASK,
-          prototype[method],
-        );
+        const metadata = taskMetadata(prototype[method], method);
         if (!metadata) continue;
         const standalone =
           'connection' in metadata.options ||
@@ -129,7 +126,11 @@ export class HatchetExplorer {
         const { worker, connection: _connection, ...options } = workflow;
         entries.push({
           worker: worker ?? group?.name,
-          workflow: buildWorkflow(client, options, handlers),
+          workflow: buildWorkflow(
+            client,
+            applyPolicies(prototype.constructor, options),
+            handlers,
+          ),
         });
       }
     }

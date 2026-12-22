@@ -19,3 +19,9 @@ Pass `refs` at registration time. Use `@InjectTask(Tasks.prototype.method)` with
 Use `@Worker(name, connection?)` on a provider to select a configured worker. Method options take precedence. Static roots export `WorkerRef` automatically. For async roots pass `workerRefs` next to `useFactory`. Access `.current` after bootstrap.
 
 [Sample](../sample/src/features/worker-injection.ts) · [Tests](../tests/worker-injection.spec.ts)
+
+## Retry
+
+Stack policies on tasks in either order. Duplicate options fail at discovery. Use backoff for transient failures and make external writes idempotent.
+
+[Sample](../sample/src/features/retry.ts) · [Tests](../tests/retry.spec.ts)
