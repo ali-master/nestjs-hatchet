@@ -1,14 +1,147 @@
 # @usex/nestjs-hatchet
 
-Run [Hatchet v1](https://docs.hatchet.run/v1) tasks and workflows as NestJS providers. Nest supplies dependencies, handler execution and worker lifecycle management. The official TypeScript SDK handles registration, scheduling and execution.
+## Install
 
-This is a community integration. It uses the project layout and configurable module pattern from [nestjs/mcp](https://github.com/nestjs/mcp) and the processor discovery and scoped dependency patterns from [Nest Bull and BullMQ](https://github.com/nestjs/bull).
+Use Node.js 22.12+ and a NestJS 11 or 12 application. From this checkout, install dependencies and build the package tarball.
 
-## Quick start
+```sh
+npm ci
+npm pack
+```
 
-Use Node.js 22.12 or newer, NestJS 11 or 12, and `@hatchet-dev/typescript-sdk` 1.52.x or a compatible 1.x version. Enable `experimentalDecorators` and `emitDecoratorMetadata` in TypeScript.
+In your Nest application, install the tarball and its SDK peers. Use the filename printed by `npm pack`.
 
-### Local development with Docker Compose
+```sh
+npm install /path/to/usex-nestjs-hatchet-0.1.0.tgz @hatchet-dev/typescript-sdk@^1.52.0 zod
+```
+
+Use TypeScript with `experimentalDecorators` and `emitDecoratorMetadata` enabled. The examples use ESM with `module: "NodeNext"`.
+
+## Run your first task
+
+To try it directly in this checkout, run the following command with Docker Compose v2 available. It starts Hatchet, runs one Nest task and prints `{ message: 'Hello, NestJS!' }`. No account or environment file is required.
+
+```sh
+npm run sample:local -- hello
+```
+
+For an existing engine, set `HATCHET_CLIENT_TOKEN` in your environment. Put this in `src/main.ts` to start a worker and call its task from the same process.
+
+```ts
+import 'reflect-metadata';
+import { Injectable, Module } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { HatchetModule, HatchetRegistry, StandaloneTask } from '@usex/nestjs-hatchet';
+
+@Injectable()
+class Greetings {
+  @StandaloneTask({ name: 'hello' })
+  hello({ name }: { name: string }) {
+    return { message: `Hello, ${name}!` };
+  }
+}
+
+@Module({
+  imports: [HatchetModule.forRoot({ workers: [{ name: 'hello-worker' }] })],
+  providers: [Greetings],
+})
+class AppModule {}
+
+const app = await NestFactory.createApplicationContext(AppModule);
+app.enableShutdownHooks();
+const hello = app.get(HatchetRegistry).getTask<{ name: string }, { message: string }>('hello');
+console.log(await hello.run({ name: 'NestJS' }));
+```
+
+Nest waits for the worker to register before returning the application context. The worker stays available for more calls until you press Ctrl+C. See the [one-shot runner](sample/src/main.ts) for explicit shutdown.
+
+## Examples
+
+Run these commands from the repository root after `npm ci`. Each command selects one module. The [sample guide](sample/README.md) explains the inputs, expected output and side effects.
+
+| Level | Command | What to look for |
+| --- | --- | --- |
+| Basic | `npm run sample:local -- hello` | [One standalone task](sample/src/basic/hello.ts) |
+| Basic | `npm run sample:local -- overview` | [Read-only tenant summary](sample/src/basic/overview.ts) without a worker |
+| Intermediate | `npm run sample:local -- --once` | [A two-step greeting](sample/src/greeting.workflow.ts) with an injected provider |
+| Intermediate | `npm run sample:local -- schedule` | [One-off and recurring triggers](sample/src/advanced/scheduling.ts) with cleanup |
+| Advanced | `npm run sample:local -- batch` | [Three requests in a batch](sample/src/advanced/batch.ts) with one result per input |
+| Advanced | `npm run sample:local -- orders` | [Parallel checks, durable sleep and a child run](sample/src/advanced/orders.ts) |
+| Advanced | `npm run test:graphql` | [GraphQL resolver and local API](sample/graphql/README.md) with Apollo or Mercurius |
+| Advanced | `npm run sample:serverless` | [Signed HTTP endpoint](sample/src/serverless.ts) with [separate setup](docs/serverless.md) |
+
+## NestJS compatibility
+
+Use the same injected services in REST controllers, GraphQL resolvers, WebSocket gateways, microservices and standalone workers on NestJS 11 and 12. The worker module has no HTTP adapter dependency.
+
+- **Express and Fastify** support JSON routes and [signed Hatchet endpoints](docs/serverless.md) on the same server. Use `npm run sample:serverless -- --fastify` for the Fastify example.
+- **GraphQL** supports Apollo on Express or Fastify and Mercurius on Fastify. The [runnable example](sample/graphql/README.md) submits a workflow with a mutation and reads its status with a query.
+- **WebSockets and microservices** use Nest's own gateway and message decorators. See [platform configuration and tested transports](docs/nest-platforms.md) for request scope and hybrid apps.
+
+## Use Hatchet from a Nest service
+
+Register `HatchetModule.forRoot()` without workers to build a producer or a monitoring service. Inject `HatchetClient` for the full TypeScript SDK and `HatchetResources` for the dashboard operations. Both share the same configured client and credentials.
+
+```ts
+import { Injectable } from '@nestjs/common';
+import { HatchetClient, HatchetResources } from '@usex/nestjs-hatchet';
+
+@Injectable()
+export class Jobs {
+  constructor(
+    private readonly client: HatchetClient,
+    private readonly resources: HatchetResources,
+  ) {}
+
+  async enqueue(name: string) {
+    const run = await this.client.runNoWait('hello', { name });
+    return run.getWorkflowRunId();
+  }
+
+  lastHour() {
+    const since = new Date(Date.now() - 3_600_000).toISOString();
+    return this.resources.overview({ since });
+  }
+}
+```
+
+The producer targets a task already registered by a worker. For a task declared in this application, `HatchetRegistry.getTask` gives you the local declaration. Use `getWorkflow` for a multi-step workflow.
+
+## Dashboard API
+
+Each entry below starts at an injected `HatchetResources` instance. [Resource examples and authorization](docs/resources.md) cover request options, tenant selection and cleanup.
+
+| Hatchet area | Operations |
+| --- | --- |
+| Overview | `overview({ since })` returns task status counts and current queue metrics. `metrics` exposes detailed queries. |
+| Runs | `runs.list`, `runs.get`, `runs.cancel`, `runs.replay`, `activity.timings`, `activity.trace` |
+| Events | `events.push`, `events.bulkPush`, `events.list`, `activity.event`, `activity.eventKeys`, `triggers.replayEvents` |
+| Logs | `logs.list(taskRunId)` for one task, `activity.logs` and `activity.logMetrics` across the tenant |
+| Streams | `streams.publish`, `streams.events`, `streams.subscribe`, `streams.reset`, `activity.topics` |
+| Scheduled Runs | `schedules.create`, `update`, `get`, `list`, `delete`, bulk operations and `triggers.triggerSchedule` |
+| Cron Jobs | `crons.create`, `get`, `list`, `delete`, `triggers.updateCron` and `triggers.triggerCron` |
+| Webhooks | `webhooks` for registration and updates, `triggers.receiveWebhook` for authenticated delivery |
+| Workers | `workers.list`, `get`, `pause` and `unpause` |
+| Endpoints | `endpoints` for registration, health, updates, delivery events and removal |
+| Sandboxes | `sandboxes` for provider management, [HatchetSandbox](docs/cloud-testing.md#sandboxes) for live workspaces |
+| Workflows | `workflows` for definitions and pause controls, `activity.workflowVersion`, `activity.workflowMetrics` and `activity.workerCount` |
+| Rate Limits | `rateLimits.upsert`, `pause`, `list` and `deleteRateLimit(key)` |
+| Filters | `filters.create`, `get`, `list`, `update` and `delete` |
+| Settings | `settings` for limits, entitlements, alerts, roles, members, invites, tokens and notification integrations |
+| Tenants | `tenants.current`, `update`, `memberships`, `create`, `invitations`, `accept` and `reject` |
+
+[Hatchet permissions](https://docs.hatchet.run/v1/api-tokens) apply to every operation. Some routes require a signed-in user session. Sandbox execution requires a configured provider. Available features depend on the engine version and tenant entitlements.
+
+## Configure workflows
+
+See the [workflow guide](docs/workflows.md) for all decorators, task dependencies, dependency injection, request scope, async configuration, multiple workers and native declarations in feature modules.
+
+- Use `@Workflow` with `@Task`, `@DurableTask` or `@BatchTask` for a DAG. Add `@OnFailure` and `@OnSuccess` handlers for workflow outcomes.
+- Pass SDK options directly for retries, backoff, timeouts, concurrency, priorities, event triggers, rate limits and labels.
+- Use `Context` and `DurableContext` for task logs, child runs, streaming, cancellation and durable waits.
+- Inject `HatchetClient` to compose dynamic DAGs, debug CEL with `client.cel` or call `client.api` and `client.admin` directly.
+
+## Local development with Docker Compose
 
 Install Docker Compose v2 with support for `--wait`. From the project root, run
 
@@ -21,9 +154,9 @@ npm run sample:local -- --once
 
 [compose.yml](compose.yml) runs [Hatchet Lite](https://docs.hatchet.run/self-hosting/hatchet-lite) and PostgreSQL. Open [the dashboard](http://localhost:8888) with the initial local credentials `admin@example.com` and `Admin123!!`. The dashboard and gRPC port `7077` bind to loopback. PostgreSQL stays on the Compose network. Use this configuration for local development only.
 
-Both npm commands start the stack if needed, wait for the health checks and obtain a 24-hour token for the local tenant. The token stays in the child process environment. No changes to `.env` or your shell are required. The tests and the Nest worker run on the host.
+The test and sample commands start the stack if needed, wait for the health checks and obtain a 24-hour token for the local tenant. The token stays in the child process environment. No changes to `.env` or your shell are required. The tests and the Nest worker run on the host.
 
-- `npm run test:local` runs the full suite including the live engine test.
+- `npm run test:local` runs the offline suite and live development engine tests.
 - `npm run sample:local -- --once` builds the package and runs the greeting workflow once.
 - `npm run sample:local` keeps the worker listening. Restart it to obtain a fresh token.
 - `docker compose logs -f hatchet` follows engine and API logs.
@@ -39,172 +172,7 @@ npm run build
 npm run start:sample -- --once
 ```
 
-The [sample](sample/src) trims a name in one task, reads that output in another and prints `Hello, NestJS!`. Omit `--once` to keep the worker running. It also handles `user:created` events.
-
-### Install the local package
-
-To install the local build in an existing Nest application, run `npm pack` here and install the resulting tarball in the application.
-
-```sh
-npm install /path/to/usex-nestjs-hatchet-0.1.0.tgz @hatchet-dev/typescript-sdk@^1.52.0 zod
-```
-
-## Declare a worker
-
-```ts
-import { Injectable, Module } from '@nestjs/common';
-import {
-  HatchetModule, StandaloneTask, Task, Workflow, type Context,
-} from '@usex/nestjs-hatchet';
-
-type Input = { name: string };
-
-@Injectable()
-class Greetings {
-  @StandaloneTask({ name: 'say-hello', on: { event: 'user:created' }, retries: 2 })
-  hello({ name }: Input) {
-    return { message: `Hello, ${name}!` };
-  }
-}
-
-@Workflow({ name: 'greeting', taskDefaults: { retries: 2 } })
-class GreetingWorkflow {
-  constructor(private readonly greetings: Greetings) {}
-
-  @Task()
-  normalize({ name }: Input) {
-    return { name: name.trim() };
-  }
-
-  @Task({ parents: ['normalize'] })
-  async greet(_input: Input, ctx: Context<Input>) {
-    return this.greetings.hello(await ctx.parentOutput<Input>('normalize'));
-  }
-}
-
-@Module({
-  imports: [HatchetModule.forRoot({ workers: [{ name: 'greetings', slots: 5 }] })],
-  providers: [Greetings, GreetingWorkflow],
-})
-export class AppModule {}
-```
-
-Register classes in `providers`. Use instance methods with the signature `(input, context)`. Names default to method names for DAG steps. Use explicit stable names when other tasks depend on them. Parent references use the registered task names and can point to methods declared later.
-
-| Decorator | Purpose |
-| --- | --- |
-| `@Workflow` | Define a DAG with the SDK's `CreateWorkflowOpts` and an optional worker name |
-| `@Task` | Run a step with optional parents, conditions, retries and scheduling constraints |
-| `@DurableTask` | Receive `DurableContext<Input>` for durable sleeps, event waits, child workflows and eviction |
-| `@BatchTask` | Process inputs keyed by task run ID, with a matching output map or `broadcastOutput` |
-| `@OnFailure` and `@OnSuccess` | Register one handler of each kind per workflow |
-| `@StandaloneTask`, `@StandaloneDurableTask` and `@StandaloneBatchTask` | Declare named workflows directly on provider methods |
-| `@InjectHatchet()` | Inject the same SDK instance as the `HatchetClient` class token |
-| `@InjectWorkflow(name)` | Inject a native declaration exported by `forFeature` |
-
-The SDK handles [batch output validation](https://docs.hatchet.run/v1/batch-tasks) and [durable replay](https://docs.hatchet.run/v1/durable-tasks). Design external side effects to tolerate retries. Nest guards, pipes, interceptors and exception filters run with context type `hatchet`. A filter that returns a value can turn a failure into a successful task result. Request-scoped dependencies receive `{ input, context }` through the Nest `REQUEST` token for each invocation.
-
-## Configuration
-
-Configure one root per application. `forRoot()` creates a producer using the SDK's environment configuration. A worker is created only when listed in `workers`. A decorated workflow without an explicit assignment uses the single configured worker. With several workers, set `worker` on each workflow or standalone task. All workflow names must be unique within the root.
-
-```ts
-HatchetModule.forRootAsync({
-  isGlobal: true,
-  imports: [ConfigModule],
-  inject: [ConfigService],
-  useFactory: (config: ConfigService) => ({
-    config: { token: config.getOrThrow<string>('HATCHET_CLIENT_TOKEN') },
-    workers: [
-      { name: 'orders', slots: 10, durableSlots: 5, readyTimeoutMs: 15_000 },
-      { name: 'emails', slots: 3, labels: { region: 'us' } },
-    ],
-  }),
-});
-```
-
-This example uses `@nestjs/config`. `useClass` and `useExisting` accept a `HatchetOptionsFactory` with `createHatchetOptions()`. Pass `config`, `options` and `axiosConfig` to forward the arguments of `HatchetClient.init`, or supply a configured `client` for [middleware and authentication](https://docs.hatchet.run/v1/middleware), custom transports or an [embedded engine](https://docs.hatchet.run/v1/embedded). The caller owns an externally supplied client and any sidecar it started.
-
-## Produce and manage work
-
-Inject `HatchetClient` to call the SDK from any provider. A producer in a separate process can trigger named workflows without importing worker classes.
-
-```ts
-import { Injectable } from '@nestjs/common';
-import { HatchetClient, HatchetRegistry } from '@usex/nestjs-hatchet';
-
-@Injectable()
-export class Producer {
-  constructor(
-    private readonly client: HatchetClient,
-    private readonly registry: HatchetRegistry,
-  ) {}
-
-  async enqueue(name: string) {
-    const run = await this.client.runNoWait('greeting', { name });
-    return run.getWorkflowRunId();
-  }
-
-  publish(name: string): ReturnType<HatchetClient['events']['push']> {
-    return this.client.events.push('user:created', { name });
-  }
-
-  // This method needs the local greeting declaration after app.init().
-  schedule(name: string, at: Date): ReturnType<HatchetClient['schedules']['create']> {
-    return this.registry.getWorkflow('greeting').schedule(at, { name });
-  }
-}
-```
-
-`getWorkflow<Input, Output>(name)` returns the original declaration, including `run`, `runNoWait`, `runMany`, `schedule` and `cron`. Supply the actual input and output types of that declaration. `getWorker(name)` returns the SDK worker with pause, resume via `unpause` and label management.
-
-## Feature modules and native definitions
-
-Use `forFeature` to create an SDK declaration with Nest dependencies and export its injection token. This example assumes a global root with one worker. For a non-global root, import a module that re-exports `HatchetModule` via the feature's `imports`.
-
-```ts
-import { Injectable, Module } from '@nestjs/common';
-import { HatchetClient, HatchetModule, InjectWorkflow } from '@usex/nestjs-hatchet';
-
-function createDouble(client: HatchetClient) {
-  return client.task({
-    name: 'double',
-    fn: ({ n }: { n: number }) => ({ value: n * 2 }),
-  });
-}
-
-@Injectable()
-class Calculator {
-  constructor(@InjectWorkflow('double') readonly double: ReturnType<typeof createDouble>) {}
-}
-
-@Module({
-  imports: [HatchetModule.forFeature({
-    name: 'double',
-    inject: [HatchetClient],
-    useFactory: createDouble,
-  })],
-  providers: [Calculator],
-})
-export class CalculatorModule {}
-```
-
-Factories can be asynchronous. If definitions already exist, pass them directly in `workers: [{ name, workflows: [...] }]`. Register each declaration once.
-
-## SDK coverage
-
-| Area | Entry point |
-| --- | --- |
-| Events, cron, retries, backoff, timeouts, priority, idempotency, rate limits, concurrency, sticky assignment, worker labels, slots, validation | Workflow, task and worker options derived from the SDK |
-| [DAGs](https://docs.hatchet.run/v1/directed-acyclic-graphs), conditional steps and hooks | Decorators or a native declaration in `forFeature` |
-| [Dynamic DAGs](https://docs.hatchet.run/v1/dynamic-dags), CEL expressions and filters | `client.dynamicDag`, `client.dynamicDags`, `client.cel`, `client.filters` |
-| Child runs, cancellation signals, retries, logs, streaming and manual slot release | Native `Context` and `DurableContext` arguments |
-| Run control, replay, bulk operations, schedules, cron and events | `client.runs`, `client.runRef`, `client.workflows`, `client.schedules`, `client.crons`, `client.events` |
-| Worker administration, tenants, rate limits, webhooks and streams | `client.workers`, `client.tenant`, `client.ratelimits`, `client.webhooks`, `client.streams` |
-| Logs, metrics and tracing | `client.logs`, `client.metrics`, SDK OpenTelemetry entry point |
-| Other endpoints supported by the installed SDK | `client.api` and `client.admin` |
-
-Use the official SDK imports for condition builders, error classes, enums and optional integrations. Engine version, tenant permissions, optional peers and enabled features determine availability. The package supports Node.js workers and signed serverless handlers. Hosting, tenant entitlements and sandbox provider provisioning are managed separately.
+The [greeting sample](sample/src/greeting.workflow.ts) trims a name in one task, reads that output in another and prints `Hello, NestJS!`. Omit `--once` to keep the worker running. It also handles `user:created` events.
 
 ## Cloud and serverless
 
@@ -235,4 +203,6 @@ HATCHET_LIVE_TEST=1 npm run test:e2e
 
 The opt-in test registers uniquely named workflows, starts a worker, runs a DAG with a durable sleep, sends an event, executes a batch and creates and deletes a schedule and a cron trigger. Workflow definitions and run history remain in the test tenant.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development and packaging commands.
+## Project
+
+This community integration uses the module layout of [nestjs/mcp](https://github.com/nestjs/mcp) and the discovery and scoped dependency patterns of [Nest Bull and BullMQ](https://github.com/nestjs/bull). It targets [Hatchet v1](https://docs.hatchet.run/v1) and the official TypeScript SDK. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [MIT license](LICENSE).
