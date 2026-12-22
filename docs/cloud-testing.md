@@ -9,6 +9,8 @@
 | `npm run test:local` | Persistent full stack | Offline suite plus real workers, task and queue metrics, tenant policies, resource lists, DAGs, retries, child runs, events, batch tasks, schedules and cron |
 | `npm run test:lite` | Persistent Lite stack | Same local checks against the single Hatchet container and PostgreSQL |
 | `npm run test:labs` | Disposable full stack | Local suite plus dynamic DAGs, durable streams, authenticated webhooks, filters, rate limits, session-only reads and disabled endpoint and sandbox provider management |
+| `npm run test:containers` | Disposable Lite and PostgreSQL | Tenant access, outbox leases, retries, rollback and replay |
+| `npm run test:orm` | Disposable PostgreSQL | Invoice and outbox transactions with TypeORM, Prisma and MikroORM |
 | `npm run test:cloud` | Explicit test tenant | Live worker tests, tenant checks and selected opt-in features |
 
 The local targets use Vitest setup to obtain a short-lived token and the host and ports published by Compose. Vitest passes these values in memory as `config.token`, `config.host`, `config.grpcPort` and `config.apiPort`. All three targets select their own local client even when Cloud credentials are present.
