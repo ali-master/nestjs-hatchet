@@ -85,3 +85,9 @@ Typed triggers forward requestId, correlationId, traceId, tenantId, userId and l
 Register a singleton listener provider with `@OnHatchetEvent()` or `@OnTaskStarted`, `@OnTaskCompleted`, `@OnTaskFailed`, `@OnTaskRetry`, `@OnWorkerReady`, `@OnWorkerError`, `@OnWorkerDraining` or `@OnWorkerShutdown` (call each decorator). Filter by event.connection. These are local Nest handler attempts, including retries, and managed worker transitions. Retry means a new attempt started. Draining runs before stop, shutdown after successful drain. Keep listeners short, they are awaited. Exceptions in listeners are isolated.
 
 [Sample](../sample/src/features/events.ts) · [Tests](../tests/events.spec.ts)
+
+## DTO validation
+
+Install `class-transformer` and `class-validator`. Nest pipes already receive the task input as a body parameter. Use `ValidationPipe` with transform and whitelist enabled. Reject unexpected fields when consuming untrusted input.
+
+[Sample](../sample/src/features/dto.ts) · [Tests](../tests/dto.spec.ts)
