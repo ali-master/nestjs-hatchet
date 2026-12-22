@@ -43,7 +43,33 @@ test('double calls the Nest provider', async () => {
 
 This calls the handler through Nest's dependency and request pipeline. Use the engine for scheduling, dependency ordering, retries, actual batching and durable replay. The [offline suite](../tests/workflow.e2e.spec.ts) includes request-scoped providers and failure cases.
 
+## Exercise producer code
+
+Run `npm run sample:features` for a self-checking [offline example](../sample/src/features/demo.ts). It invokes a real decorated handler with `runTask` and exercises a mocked submission with a simulated retry. The mock clock advances configured delays only. It does not simulate engine scheduling or replay.
+
+```ts
+import { HatchetMockClient, hatchetMatchers } from '@usex/nestjs-hatchet/testing';
+
+const client = new HatchetMockClient();
+client.mockTask('charge', { paid: true }, { failures: [Error('busy')], retries: 1, delayMs: 100 });
+const pending = client.run('charge', { order: '42' });
+client.clock.advance(100);
+expect(await pending).toEqual({ paid: true });
+expect(hatchetMatchers.toHaveTriggeredWorkflow(client, 'charge').pass).toBe(true);
+```
+
+With Jest or Vitest, register `expect.extend(hatchetMatchers)` for the custom assertion. Add the matcher to your project's assertion types when using TypeScript. For dependency injection, import `HatchetTestingModule.forRoot({ mock: true })` and configure the injected `HatchetMockClient` before invoking producers.
+
 ## Choose a test target
+
+| Command | What it verifies |
+| --- | --- |
+| `npm run test:containers` | Disposable Hatchet Lite and PostgreSQL, including relay concurrency and recovery |
+| `npm run test:orm` | [TypeORM, Prisma and MikroORM transactions](../sample/outbox/orm.test.mjs) on disposable PostgreSQL |
+| `npm run test:labs` | Disposable Full stack including [typed submissions, metadata propagation, cron registration and a static quota](../tests/decorators.live.spec.ts) |
+
+These three commands require Docker. The Labs test registers the scheduled workflow and submits work directly. It does not wait for the next daily cron tick.
+
 
 Run `npm test` for offline checks. Run `npm run test:graphql` for the separate GraphQL app. Use `npm run test:local` for Full, `npm run test:lite` for Lite and `npm run test:labs` for an isolated full stack. Consult [test targets and Cloud opt-ins](cloud-testing.md) before using a tenant with real data.
 

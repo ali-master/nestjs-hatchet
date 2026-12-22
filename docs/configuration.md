@@ -108,3 +108,33 @@ With `useClass`, Nest constructs an options provider. With `useExisting`, Nest r
 Pass `HatchetModule.forRoot({ client, workers })` for a client configured with middleware, authentication or an embedded engine. Do not combine `client` with `config`, `options` or `axiosConfig`. Nest manages the workers declared in the module. You own the external client's lifetime and any sidecar it started.
 
 [All root options](api.md#registration) · [Worker registration](workers.md) · [Local credentials](local-development.md)
+## Multiple connections
+
+Give each additional root a unique name. Pass the same name to the task, workflow or native feature and its consumers. The [example](../sample/src/features/connections.ts) accepts two preconfigured clients.
+
+```ts
+import { Inject, Injectable, Module } from '@nestjs/common';
+import {
+  HatchetModule, HatchetResources, InjectHatchet, connectionToken,
+  type HatchetClient,
+} from '@usex/nestjs-hatchet';
+
+@Injectable()
+class Billing {
+  constructor(
+    @InjectHatchet('payments') readonly payments: HatchetClient,
+    @Inject(connectionToken(HatchetResources, 'mail')) readonly mail: HatchetResources,
+  ) {}
+}
+
+@Module({
+  imports: [
+    HatchetModule.forRoot({ name: 'payments', config: { token: paymentsToken } }),
+    HatchetModule.forRoot({ name: 'mail', config: { token: mailToken } }),
+  ],
+  providers: [Billing],
+})
+class BillingModule {}
+```
+
+Supply `paymentsToken` and `mailToken` from your application. For async credentials put `name`, `refs` and `workerRefs` beside `useFactory`. Unnamed declarations belong to the default root. Use `@StandaloneTask({ name: 'send', connection: 'mail' })` for a named worker and set `workers` on that root. Keep connections in the same application only when it is safe for the process to access both tenants.

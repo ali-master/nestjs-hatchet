@@ -48,6 +48,8 @@ The call to `this.greetings.hello(...)` is an ordinary method call. For a separa
 
 ## Decorators
 
+See the [policy recipes](features.md#retry) for retries, timeouts, concurrency, placement, idempotency, rate limits and triggers. Use [typed injection](features.md#typed-triggers) to trigger work from a separate service.
+
 | Decorator | Purpose |
 | --- | --- |
 | `@Workflow` | Define a DAG with the SDK's `CreateWorkflowOpts` and an optional worker name |
@@ -71,7 +73,7 @@ The [request-scoped fixture](../tests/fixtures/tasks.ts) uses `Scope.REQUEST` on
 
 ## Configuration
 
-Configure one root per application. Pass `config` at initialization. Omit `workers` for a producer-only application. A worker is created only when listed in `workers`. A decorated workflow without an explicit assignment uses the single configured worker. With several workers, set `worker` on each workflow or standalone task. All workflow names must be unique within the root.
+Configure one root per [connection](configuration.md#multiple-connections). Pass `config` at initialization. Omit `workers` for a producer-only application. A worker is created only when listed in `workers`. A decorated workflow without an explicit assignment uses the single configured worker. With several workers, set `worker` on each workflow or standalone task. All workflow names must be unique within the root.
 
 ```ts
 HatchetModule.forRootAsync({

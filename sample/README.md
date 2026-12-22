@@ -2,6 +2,14 @@
 
 Run `npm ci` once at the repository root. Each `npm run sample:local` command builds the library, starts [the full stack](../compose.yml) if needed and pipes a development token into [the local client configuration](src/local.ts). Open [Hatchet](http://localhost:8888) to inspect the results.
 
+## Explore the integration
+
+- Run `npm run sample:features` for the [offline demo](src/features/demo.ts). It validates an order, captures a completion event and simulates a failed submission followed by a successful retry.
+- Open the [recipe index](../docs/features.md) for a sample and test per feature. Files under [src/features](src/features/) are focused provider examples. Register only the ones you need.
+- Inspect [a checkout DAG](src/features/inspect.ts) after the demo builds the examples. Run `node dist/cli/main.js list sample/dist/features/inspect.js` or `node dist/cli/main.js graph sample/dist/features/inspect.js html > workflows.html`.
+- Run `npm run test:orm` with Docker for the [outbox example](outbox/orm.test.mjs). Each adapter writes a business row and an outbox message in the same PostgreSQL transaction.
+- See [HTTP and WebSocket feeds](src/features/streaming.ts) and the [GraphQL resolver](graphql/progress.ts). Enforce ownership before opening a run or topic.
+
 ## Basic
 
 ```sh

@@ -13,7 +13,7 @@ Sign in to a new stack with `admin@example.com` and `Admin123!!`. Each stack has
 
 ## Full stack
 
-[Hatchet's Compose architecture](https://docs.hatchet.run/self-hosting/docker-compose) runs the engine separately from the dashboard and API. This project pins the Hatchet images to `v0.125.0`. PostgreSQL 15 stores workflow data. RabbitMQ 4.2 handles messages. Keep RabbitMQ on the 4.2 line because newer versions can reject the classic queue arguments used by this engine.
+[Hatchet's Compose architecture](https://docs.hatchet.run/self-hosting/docker-compose) runs the engine separately from the dashboard and API. This project pins the Hatchet images to `v0.126.1`. PostgreSQL 15 stores workflow data. RabbitMQ 4.2 handles messages. Keep RabbitMQ on the 4.2 line because newer versions can reject the classic queue arguments used by this engine.
 
 ```sh
 docker compose up -d --wait
@@ -37,7 +37,7 @@ On this engine version the tenant API can report `dagOperator: false` even when 
 
 ## Lite and existing installations
 
-[Hatchet Lite](https://docs.hatchet.run/self-hosting/hatchet-lite) keeps the original `v0.123.4` image, its PostgreSQL database and signing keys. The project name stays `nestjs-hatchet`. The full stack uses `nestjs-hatchet-full` and separate volumes. Both stacks can run together. Starting Full does not import Lite's runs or users.
+[Hatchet Lite](https://docs.hatchet.run/self-hosting/hatchet-lite) uses the `latest` image with its own PostgreSQL database and signing keys. The [Testcontainers helper](features.md#testcontainers) separately pins Lite to `v0.123.4` by default. The project name stays `nestjs-hatchet`. The full stack uses `nestjs-hatchet-full` and separate volumes. Both stacks can run together. Starting Full does not import Lite's runs or users.
 
 If the original Lite installation still owns ports 8888 and 7077, run the Lite command first. It recreates the container with its new port bindings and retains the named volumes.
 

@@ -101,7 +101,7 @@ HatchetModule.forRootAsync({
 });
 ```
 
-Pick **one** root per application. `Secrets` represents a provider available to the factory. Explicit `host_port` and `api_url` take precedence over `host`. Nested overrides preserve the other defaults. [Connection settings and upgrade notes →](docs/configuration.md)
+Use one default root and assign a unique `name` to each [additional connection](docs/configuration.md#multiple-connections). `Secrets` represents a provider available to the factory. Explicit `host_port` and `api_url` take precedence over `host`. Nested overrides preserve the other defaults. [Connection settings and upgrade notes →](docs/configuration.md)
 
 > **Upgrading from 0.1.0?** Pass a nonblank `token` with explicit `config`. Omit `config` entirely to keep SDK discovery, or supply an existing `client`.
 
@@ -146,6 +146,68 @@ Both stacks have separate data and credentials. If you already ran the original 
 | Create a scheduled run or cron job | [Triggers](docs/resources.md#manage-triggers) | `npm run sample:local -- schedule` |
 | Inspect tenant activity | [Runs, metrics and logs](docs/resources.md) | `npm run sample:local -- overview` |
 | Queue a run from GraphQL | [Apollo and Mercurius](sample/graphql/README.md) | `npm run test:graphql` |
+
+## Add task policies
+
+The features below are available in this checkout. Check the [release notes](https://github.com/ali-master/nestjs-hatchet/releases) before using them with a published version.
+
+Register the provider in a module with a managed worker. This task shares a tenant quota, retries transient failures and bounds both execution and queue time.
+
+```ts
+import { RateLimit, Retry, StandaloneTask, Timeout } from '@usex/nestjs-hatchet';
+
+export class Invoices {
+  @RateLimit({ key: 'invoices', limit: 30, duration: 'MINUTE' })
+  @Retry(3, { factor: 2, maxSeconds: 30 })
+  @Timeout('20s', '2m')
+  @StandaloneTask({ name: 'prepare-invoice' })
+  prepare(input: { orderId: string }) {
+    return { invoiceId: 'inv-' + input.orderId };
+  }
+}
+```
+
+Add `refs: [Invoices.prototype.prepare]` to the root options to inject this task into a producer.
+
+```ts
+import { Injectable } from '@nestjs/common';
+import { InjectTask, type TaskRef } from '@usex/nestjs-hatchet';
+import { Invoices } from './invoices.js';
+
+@Injectable()
+export class CheckoutService {
+  constructor(
+    @InjectTask(Invoices.prototype.prepare)
+    private readonly invoice: TaskRef<Invoices['prepare']>,
+  ) {}
+
+  async checkout(orderId: string) {
+    const run = await this.invoice.runNoWait({ orderId });
+    return run.getWorkflowRunId();
+  }
+}
+```
+
+For separate producer and worker codebases, use a [shared workflow contract](docs/features.md#typed-triggers). An API process can omit `workers` entirely.
+
+## Find a feature
+
+| Goal | Start here |
+| --- | --- |
+| Route work | [Multiple connections](docs/features.md#named-connections) · [Worker placement](docs/features.md#worker-placement-and-injection) · [Labels](docs/features.md#requiresworkerlabels) |
+| Control execution | [Concurrency](docs/features.md#concurrency) · [Idempotency](docs/features.md#idempotent) · [Versioning](docs/features.md#workflowversion) · [Rate limits](docs/features.md#rate-limits) |
+| Start work automatically | [Events](docs/features.md#event-triggers) · [Cron and intervals](docs/features.md#recurring-work) · [Transactional outbox](docs/features.md#transactional-outbox) |
+| Build an API | [Context propagation](docs/features.md#execution-context) · [DTOs](docs/features.md#dto-validation) · [Zod](docs/features.md#zod-validation) · [Streams](docs/features.md#streaming-transports) · [OpenAPI](docs/features.md#openapi) |
+| Operate workers | [Lifecycle listeners](docs/features.md#lifecycle-listeners) · [Health](docs/features.md#terminus-health-probes) · [Metrics](docs/features.md#prometheus) · [Tracing](docs/features.md#opentelemetry) · [Autoscaling](docs/features.md#worker-autoscaling) |
+| Develop and test | [Nest generators](docs/features.md#nest-schematics) · [Workflow diagrams](docs/features.md#workflow-visualizer) · [Mocks](docs/features.md#mock-clients-and-fake-time) · [Testcontainers](docs/features.md#testcontainers) |
+
+From a checkout with dependencies installed, run the [offline demo](sample/src/features/demo.ts) and inspect the [checkout workflow](sample/src/features/inspect.ts) without a tenant.
+
+```sh
+npm run sample:features
+node dist/cli/main.js validate sample/dist/features/inspect.js
+node dist/cli/main.js graph sample/dist/features/inspect.js html > workflows.html
+```
 
 ## Developer guides
 

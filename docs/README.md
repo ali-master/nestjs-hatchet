@@ -2,6 +2,8 @@
 
 [Install and run your first task](../README.md#install) · [API reference](api.md) · [Examples](../sample/README.md)
 
+[Browse all integration recipes](features.md) for a sample and test for each feature. Start with the [offline demo](../sample/src/features/demo.ts) or [inspect a workflow](features.md#inspection-cli).
+
 ## Choose a process
 
 | Your application | Register | Next step |
