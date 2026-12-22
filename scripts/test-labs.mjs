@@ -48,18 +48,24 @@ async function enableLabs(origin) {
     .getSetCookie()
     .map((value) => value.split(';')[0])
     .join('; ');
+  if (!cookie) throw new Error('Local Hatchet session missing');
   const flags = await fetch(`${origin}/api/v1/tenants/${tenant}/entitlements`, {
     method: 'PATCH',
     headers: { ...headers, cookie },
     redirect: 'error',
-    body: JSON.stringify({ durableStreams: true, serverlessOperator: true }),
+    body: JSON.stringify({
+      durableStreams: true,
+      serverlessOperator: true,
+      sandboxOperator: true,
+    }),
   });
   if (!flags.ok) throw new Error(`Could not enable Labs (${flags.status})`);
+  return cookie;
 }
 
 try {
   compose('up', '-d', '--wait');
-  await enableLabs('http://' + address('8888'));
+  const session = await enableLabs('http://' + address('8888'));
   // Refresh the engine's cached tenant permissions before the first stream write.
   compose('restart', 'hatchet');
   compose('up', '-d', '--wait');
@@ -87,6 +93,7 @@ try {
       HATCHET_CLIENT_API_URL: 'http://' + address('8888'),
       HATCHET_CLIENT_TLS_STRATEGY: 'none',
       HATCHET_TEST_CLOUD: '0',
+      HATCHET_LABS_SESSION: session,
       HATCHET_LIVE_TEST: '1',
       HATCHET_DYNAMIC_DAG_TEST: '1',
       HATCHET_STREAMS_TEST: '1',
