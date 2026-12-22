@@ -1,3 +1,4 @@
+import { referenceToken, type Reference } from './references.js';
 import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
 import {
   type DynamicModule,
@@ -26,8 +27,12 @@ export const getWorkflowToken = (name: string, connection?: string) =>
     : `HatchetNamedWorkflow:${JSON.stringify([connection, name])}`;
 
 /** Inject a native workflow by its registered feature name. */
-export const InjectWorkflow = (name: string, connection?: string) =>
-  Inject(getWorkflowToken(name, connection));
+export const InjectWorkflow = (name: string | Reference, connection?: string) =>
+  Inject(
+    typeof name === 'string'
+      ? getWorkflowToken(name, connection)
+      : referenceToken(name, connection),
+  );
 
 /** Pair a feature declaration with its worker assignment for discovery. */
 export class HatchetFeature {

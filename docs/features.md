@@ -7,3 +7,9 @@ These examples use the public package. Build the library before compiling `sampl
 Set `name` on forRoot or forRootAsync (outside the factory). Match it with `connection` on standalone tasks, workflows and forFeature. Each root has independent worker assignments. Use unique names. Inject named services with `connectionToken(HatchetResources, name)` or `@InjectHatchet(name)`. Unnamed declarations stay with the default root.
 
 [Sample](../sample/src/features/connections.ts) · [Tests](../tests/connections.spec.ts)
+
+## Typed triggers
+
+Pass `refs` at registration time. Use `@InjectTask(Tasks.prototype.method)` with `TaskRef<Tasks["method"]>` or `@InjectWorkflow(Dag)` with `WorkflowRef<Dag>` for a class containing only steps named after their methods. For renamed steps, helper methods or separate services use a shared `workflowContract<Input, Result>`. String injection still resolves a native forFeature declaration.
+
+[Sample](../sample/src/features/references.ts) · [Tests](../tests/references.spec.ts)

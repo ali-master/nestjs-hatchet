@@ -14,7 +14,8 @@ import { HatchetRegistry } from './services/hatchet-registry.service.js';
 import { HatchetResources } from './services/hatchet-resources.service.js';
 import { HatchetEndpoints } from './services/hatchet-endpoints.service.js';
 
-type Structure = { isGlobal?: boolean; name?: string };
+import { type Reference, referenceProvider } from './references.js';
+type Structure = { refs?: Reference[]; isGlobal?: boolean; name?: string };
 const services = [
   HatchetClient,
   HatchetRegistry,
@@ -41,11 +42,12 @@ export const { ConfigurableModuleClass } =
     .setClassMethodName('forRoot')
     .setFactoryMethodName('createHatchetOptions')
     .setExtras<Structure>(
-      { isGlobal: false, name: undefined },
-      (definition, { isGlobal, name }) => ({
+      { isGlobal: false, name: undefined, refs: [] },
+      (definition, { isGlobal, name, refs = [] }) => ({
         ...definition,
         providers: [
           ...(definition.providers ?? []),
+          ...refs.map((ref) => referenceProvider(ref, name)),
           { provide: CONNECTION, useValue: { name } },
           ...(name !== undefined
             ? services.map((useExisting) => ({
@@ -54,7 +56,10 @@ export const { ConfigurableModuleClass } =
               }))
             : []),
         ],
-        exports: services.map((type) => connectionToken(type, name)),
+        exports: [
+          ...services.map((type) => connectionToken(type, name)),
+          ...refs.map((ref) => referenceProvider(ref, name).provide),
+        ],
 
         global: isGlobal,
       }),

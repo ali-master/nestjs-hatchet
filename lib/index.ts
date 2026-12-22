@@ -42,3 +42,9 @@ export {
 } from './hatchet-feature.module.js';
 export { HatchetEndpoints } from './services/hatchet-endpoints.service.js';
 export { HatchetResources } from './services/hatchet-resources.service.js';
+export {
+  workflowContract,
+  InjectTask,
+  type WorkflowRef,
+  type TaskRef,
+} from './references.js';
