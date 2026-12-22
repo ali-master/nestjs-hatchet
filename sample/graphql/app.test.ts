@@ -20,7 +20,7 @@ for (const [driver, Adapter] of [
       runs: { get_status: t.mock.fn(async () => 'COMPLETED') },
     };
     const moduleRef = await Test.createTestingModule({
-      imports: [AppModule.register(driver)],
+      imports: [AppModule.register(driver, {})],
     })
       .overrideProvider(HatchetClient)
       .useValue(client)

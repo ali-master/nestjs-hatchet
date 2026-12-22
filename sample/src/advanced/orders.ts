@@ -7,6 +7,7 @@ import {
   Task,
   Workflow,
 } from '@usex/nestjs-hatchet';
+import { config } from '../local.js';
 
 export type Order = { id: string; prices: number[] };
 type Total = { cents: number };
@@ -64,6 +65,7 @@ class Checkout {
 @Module({
   imports: [
     HatchetModule.forRoot({
+      config,
       workers: [{ name: 'checkout-worker', slots: 3, durableSlots: 1 }],
     }),
   ],

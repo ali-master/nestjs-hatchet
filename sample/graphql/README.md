@@ -14,7 +14,7 @@ npm run sample:local
 
 `npm run test:graphql` builds the library, installs the sample's dependencies from its own lockfile and tests all three server configurations. Repeat it after changing library code to refresh the local package copy. The HTTP tests use a test client and require no token.
 
-In the second terminal, start **one** of these servers. The local wrapper obtains a development token for the API process.
+In the second terminal, start **one** of these servers. The local wrapper pipes a token to the API process. The module receives the loopback client settings at initialization.
 
 ```sh
 # Apollo on Express

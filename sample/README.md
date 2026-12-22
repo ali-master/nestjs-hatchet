@@ -1,6 +1,6 @@
 # Hatchet examples
 
-Run `npm ci` once at the repository root. Each `npm run sample:local` command builds the library, starts [Compose](../compose.yml) if needed and obtains a development token for the child process. Open [Hatchet](http://localhost:8888) to inspect the results.
+Run `npm ci` once at the repository root. Each `npm run sample:local` command builds the library, starts [Compose](../compose.yml) if needed and pipes a development token into [the local client configuration](src/local.ts). Open [Hatchet](http://localhost:8888) to inspect the results.
 
 ## Basic
 
@@ -38,6 +38,6 @@ The [GraphQL API](graphql/README.md) sends work to the greeting worker from a se
 
 ## Other targets
 
-To use an existing development tenant, set `HATCHET_CLIENT_TOKEN` securely, then run `npm run build` and `npm run start:sample -- orders`. Substitute any example name above. These examples use fixed workflow names and leave run history in the selected tenant.
+For a local Lite instance you already run, build with `npm run build` and pipe a token to `npm run start:sample -- orders`. The examples connect to loopback ports 7077 and 8888. Substitute any example name above. These examples use fixed workflow names and leave run history in the selected tenant.
 
 The [serverless example](src/serverless.ts) exposes a signed HTTP handler. Follow the [serverless guide](../docs/serverless.md) to set a signing secret and start it. It does not use a polling worker.

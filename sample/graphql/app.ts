@@ -13,6 +13,7 @@ import {
   HatchetClient,
   HatchetModule,
   HatchetResources,
+  type HatchetModuleOptions,
 } from '@usex/nestjs-hatchet';
 
 /** Submit a known workflow and look up its status without holding the HTTP request open. */
@@ -39,12 +40,14 @@ class GreetingsResolver {
 
 /** Run GraphQL as a producer, separate from the worker process. */
 @Module({
-  imports: [HatchetModule.forRoot()],
   providers: [GreetingsResolver],
 })
 export class AppModule {
   /** Reuse one resolver with either Nest GraphQL driver. */
-  static register(driver: 'apollo' | 'mercurius'): DynamicModule {
+  static register(
+    driver: 'apollo' | 'mercurius',
+    options: HatchetModuleOptions,
+  ): DynamicModule {
     const graphql =
       driver === 'mercurius'
         ? GraphQLModule.forRoot<MercuriusDriverConfig>({
@@ -55,6 +58,9 @@ export class AppModule {
             driver: ApolloDriver,
             autoSchemaFile: true,
           });
-    return { module: AppModule, imports: [graphql] };
+    return {
+      module: AppModule,
+      imports: [HatchetModule.forRoot(options), graphql],
+    };
   }
 }

@@ -1,5 +1,6 @@
 import { Injectable, Module } from '@nestjs/common';
 import { HatchetModule, StandaloneBatchTask } from '@usex/nestjs-hatchet';
+import { config } from '../local.js';
 
 export type Item = { sku: string; quantity: number };
 
@@ -29,7 +30,10 @@ class Catalog {
 /** Allow three independent workflow runs to fill one batch. */
 @Module({
   imports: [
-    HatchetModule.forRoot({ workers: [{ name: 'catalog-worker', slots: 3 }] }),
+    HatchetModule.forRoot({
+      config,
+      workers: [{ name: 'catalog-worker', slots: 3 }],
+    }),
   ],
   providers: [Catalog],
 })
