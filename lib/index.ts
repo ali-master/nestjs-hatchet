@@ -59,3 +59,4 @@ export { OnEvent } from './decorators/policies.js';
 export { Cron, Every } from './decorators/policies.js';
 export * from './context/execution.js';
 export * from './events.js';
+export { ValidateTask } from './decorators/validate.js';

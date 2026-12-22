@@ -1,6 +1,7 @@
 import { applyPolicies, taskMetadata, quota } from '../decorators/policies.js';
 import { HatchetExecutionContext } from '../context/execution.js';
 import { LocalEvents } from '../events.js';
+import { validated } from '../decorators/validate.js';
 import { WORKER } from '../decorators/worker.js';
 import type { Declarations } from '@hatchet-dev/typescript-sdk/edge';
 import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
@@ -97,7 +98,7 @@ export class HatchetExplorer {
             throw new Error('Conflicting quota ' + rate.key);
           this.quotas.set(rate.key, rate);
         }
-        const invoke = this.wrap(wrapper, method);
+        const invoke = validated(prototype[method], this.wrap(wrapper, method));
         const fn: Handler['fn'] = (input, context) =>
           this.execution.task(context, () => {
             const ctx = context as { retryCount?: () => number } | undefined;

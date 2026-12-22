@@ -91,3 +91,9 @@ Register a singleton listener provider with `@OnHatchetEvent()` or `@OnTaskStart
 Install `class-transformer` and `class-validator`. Nest pipes already receive the task input as a body parameter. Use `ValidationPipe` with transform and whitelist enabled. Reject unexpected fields when consuming untrusted input.
 
 [Sample](../sample/src/features/dto.ts) · [Tests](../tests/dto.spec.ts)
+
+## Zod validation
+
+`@ValidateTask(input, output?)` parses before invoking the Nest handler and validates the final result. Failed parses reject the attempt. Install Zod in the consuming app.
+
+[Sample](../sample/src/features/schema.ts) · [Tests](../tests/schema.spec.ts)
