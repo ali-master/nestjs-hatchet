@@ -62,3 +62,4 @@ export * from './events.js';
 export { ValidateTask } from './decorators/validate.js';
 export * from './services/streams.js';
 export * from './services/health.js';
+export { HatchetLogger } from './logger.js';

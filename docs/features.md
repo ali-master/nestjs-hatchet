@@ -109,3 +109,9 @@ Authorize each run or topic before opening the stream. `observe(runId)` exposes 
 Import `TerminusModule` in the HTTP application. Liveness stays up while the process responds. `checkConnection` probes worker list access. `checkWorker` requires a ready, unpaused local worker. Remote probes default to three seconds. Configure SDK request timeouts too. Use `registry.workerState(name)` to inspect local startup and drain.
 
 [Sample](../sample/src/features/health.ts) · [Tests](../tests/health.spec.ts)
+
+## Structured logs
+
+Register `HatchetLogger` as a provider or use a factory with a Pino or Winston logger. Only execution identifiers, timing and lifecycle fields are forwarded. No input, error payload or metadata is logged by the adapter.
+
+[Sample](../sample/src/features/logging.ts) · [Tests](../tests/logging.spec.ts)
