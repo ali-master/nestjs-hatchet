@@ -37,3 +37,9 @@ Bound execution and queue wait separately using SDK durations.
 Limit parallel runs per CEL key across workers. Can also decorate a workflow class.
 
 [Sample](../sample/src/features/concurrency.ts) · [Tests](../tests/concurrency.spec.ts)
+
+## RequiresWorkerLabels
+
+Require a matching label on the worker. Set labels on the worker before submitting work.
+
+[Sample](../sample/src/features/labels.ts) · [Tests](../tests/labels.spec.ts)

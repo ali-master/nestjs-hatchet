@@ -81,3 +81,12 @@ export const Timeout = (
 export const Concurrency = (
   concurrency: NonNullable<TaskOptions['concurrency']>,
 ) => policy({ concurrency });
+/** Require a matching label on the worker. */
+export const RequiresWorkerLabels = (
+  labels: NonNullable<TaskOptions['desiredWorkerLabels']>,
+): MethodDecorator =>
+  policy({
+    desiredWorkerLabels: Object.fromEntries(
+      Object.entries(labels).map(([key, v]) => [key, { ...v, required: true }]),
+    ),
+  });
