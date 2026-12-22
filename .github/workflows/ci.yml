@@ -19,7 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - if: matrix.nest == 11
-        run: npm install --no-save @nestjs/common@11 @nestjs/core@11 @nestjs/testing@11 @nestjs/platform-express@11 @nestjs/platform-fastify@11 @nestjs/websockets@11 @nestjs/platform-ws@11 @nestjs/microservices@11
+        run: npm install --no-save @nestjs/common@11 @nestjs/core@11 @nestjs/testing@11 @nestjs/platform-express@11 @nestjs/platform-fastify@11 @nestjs/websockets@11 @nestjs/platform-ws@11 @nestjs/microservices@11 @nestjs/swagger@11
       - run: npm run build
       - run: npm run typecheck
       - run: npm run lint

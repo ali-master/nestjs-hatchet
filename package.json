@@ -55,6 +55,11 @@
       "types": "./dist/outbox/index.d.ts",
       "import": "./dist/outbox/index.js",
       "default": "./dist/outbox/index.js"
+    },
+    "./swagger": {
+      "types": "./dist/swagger.d.ts",
+      "import": "./dist/swagger.js",
+      "default": "./dist/swagger.js"
     }
   },
   "files": [
@@ -110,6 +115,7 @@
     "@nestjs/platform-express": "12.7.4",
     "@nestjs/platform-fastify": "12.7.4",
     "@nestjs/platform-ws": "12.7.4",
+    "@nestjs/swagger": "12.2.0",
     "@nestjs/terminus": "12.2.1",
     "@nestjs/testing": "12.7.4",
     "@nestjs/websockets": "12.7.4",

@@ -169,3 +169,9 @@ Use the SQL EntityManager inside em.transactional so execute uses the active tra
 Import `HatchetTestingModule.forRoot({mock:true})` instead of the real root in a Nest test. `mockWorkflow` and `mockTask` stub producer runs. Use `runTask` for a real handler. Await or observe the mock result after advancing each retry delay. Register `expect.extend(hatchetMatchers)` in Jest or Vitest setup. Custom matcher type declarations can be added to your runner's assertion interface.
 
 [Sample](../sample/src/features/mock.ts) · [Tests](../tests/mock.spec.ts)
+
+## OpenAPI
+
+Install `@nestjs/swagger` matching your Nest major. Import `ApiHatchetRun` from `/swagger` and return `{runId}` with HTTP 202. This decorator only describes a route. Register guards, validation and error filters separately.
+
+[Sample](../sample/src/features/swagger.ts) · [Tests](../tests/swagger.spec.ts)
