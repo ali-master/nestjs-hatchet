@@ -60,3 +60,4 @@ export { Cron, Every } from './decorators/policies.js';
 export * from './context/execution.js';
 export * from './events.js';
 export { ValidateTask } from './decorators/validate.js';
+export * from './services/streams.js';

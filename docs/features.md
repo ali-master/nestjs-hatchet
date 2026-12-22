@@ -97,3 +97,9 @@ Install `class-transformer` and `class-validator`. Nest pipes already receive th
 `@ValidateTask(input, output?)` parses before invoking the Nest handler and validates the final result. Failed parses reject the attempt. Install Zod in the consuming app.
 
 [Sample](../sample/src/features/schema.ts) · [Tests](../tests/schema.spec.ts)
+
+## Streaming transports
+
+Authorize each run or topic before opening the stream. `observe(runId)` exposes transient output. `topic(name,{cursor})` delivers durable bytes. Use `sse` for UTF-8 data with the last event ID. GraphQL resolvers can return `streams.subscription(id, fieldName)` as an async iterable. Cancelling an RxJS subscription requests iterator return and aborts durable subscriptions.
+
+[Sample](../sample/src/features/streaming.ts) · [Tests](../tests/streaming.spec.ts)
