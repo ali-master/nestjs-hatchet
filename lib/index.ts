@@ -2,7 +2,6 @@ export {
   HatchetClient,
   type Context,
   type DurableContext,
-  type Worker,
 } from '@hatchet-dev/typescript-sdk/v1';
 export { HatchetModule } from './hatchet.module.js';
 export { HatchetRegistry } from './services/hatchet-registry.service.js';
@@ -48,3 +47,4 @@ export {
   type WorkflowRef,
   type TaskRef,
 } from './references.js';
+export { Worker, WorkerRef, InjectWorker } from './decorators/worker.js';

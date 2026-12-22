@@ -13,3 +13,9 @@ Set `name` on forRoot or forRootAsync (outside the factory). Match it with `conn
 Pass `refs` at registration time. Use `@InjectTask(Tasks.prototype.method)` with `TaskRef<Tasks["method"]>` or `@InjectWorkflow(Dag)` with `WorkflowRef<Dag>` for a class containing only steps named after their methods. For renamed steps, helper methods or separate services use a shared `workflowContract<Input, Result>`. String injection still resolves a native forFeature declaration.
 
 [Sample](../sample/src/features/references.ts) · [Tests](../tests/references.spec.ts)
+
+## Worker placement and injection
+
+Use `@Worker(name, connection?)` on a provider to select a configured worker. Method options take precedence. Static roots export `WorkerRef` automatically. For async roots pass `workerRefs` next to `useFactory`. Access `.current` after bootstrap.
+
+[Sample](../sample/src/features/worker-injection.ts) · [Tests](../tests/worker-injection.spec.ts)

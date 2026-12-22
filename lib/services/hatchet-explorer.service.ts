@@ -1,3 +1,4 @@
+import { WORKER } from '../decorators/worker.js';
 import type { Declarations } from '@hatchet-dev/typescript-sdk/edge';
 import type { BaseWorkflowDeclaration } from '@hatchet-dev/typescript-sdk/v1';
 import { Injectable } from '@nestjs/common';
@@ -52,6 +53,7 @@ export class HatchetExplorer {
       }
       const prototype = Object.getPrototypeOf(instance);
       if (!prototype?.constructor) continue;
+      const group = Reflect.getMetadata(WORKER, prototype.constructor);
       const workflow: WorkflowOptions | undefined = Reflect.getMetadata(
         HATCHET_WORKFLOW,
         prototype.constructor,
@@ -67,11 +69,11 @@ export class HatchetExplorer {
           'connection' in metadata.options ||
           metadata.kind.startsWith('standalone');
         if (
-          (standalone
+          ((standalone
             ? 'connection' in metadata.options
               ? metadata.options.connection
               : undefined
-            : workflow?.connection) !== connectionName
+            : workflow?.connection) ?? group?.connection) !== connectionName
         )
           continue;
         const fn = this.wrap(wrapper, method);
@@ -83,7 +85,7 @@ export class HatchetExplorer {
               ...options
             } = metadata.options;
             entries.push({
-              worker,
+              worker: worker ?? group?.name,
               workflow: client.task({ ...options, fn }),
             });
             break;
@@ -95,7 +97,7 @@ export class HatchetExplorer {
               ...options
             } = metadata.options;
             entries.push({
-              worker,
+              worker: worker ?? group?.name,
               workflow: client.durableTask({ ...options, fn }),
             });
             break;
@@ -107,7 +109,7 @@ export class HatchetExplorer {
               ...options
             } = metadata.options;
             entries.push({
-              worker,
+              worker: worker ?? group?.name,
               workflow: client.batchTask({ ...options, fn }),
             });
             break;
@@ -120,10 +122,13 @@ export class HatchetExplorer {
             handlers.push({ ...metadata, method, fn });
         }
       }
-      if (workflow && workflow.connection === connectionName) {
+      if (
+        workflow &&
+        (workflow.connection ?? group?.connection) === connectionName
+      ) {
         const { worker, connection: _connection, ...options } = workflow;
         entries.push({
-          worker,
+          worker: worker ?? group?.name,
           workflow: buildWorkflow(client, options, handlers),
         });
       }

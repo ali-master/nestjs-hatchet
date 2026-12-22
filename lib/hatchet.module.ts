@@ -51,6 +51,9 @@ export class HatchetModule extends ConfigurableModuleClass {
 
   /** Configure the shared client. Omit workers for a producer-only application. */
   static forRoot(options: HatchetModuleRootOptions = {}): DynamicModule {
-    return super.forRoot(options);
+    return super.forRoot({
+      ...options,
+      workerRefs: options.workerRefs ?? options.workers?.map((w) => w.name),
+    });
   }
 }
